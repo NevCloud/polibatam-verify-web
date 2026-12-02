@@ -33,7 +33,8 @@ class AppServiceProvider extends ServiceProvider
 
             // AE-06/NFR-32: NIK & nomor rekening tidak boleh tersimpan utuh, termasuk di catatan debug Telescope.
             Telescope::hideRequestParameters([
-                '_token', 'password', 'password_confirmation', 'nik', 'nomor_rekening', 'two_factor_secret', 'code', 'recovery_code',
+                '_token', 'password', 'password_confirmation', 'current_password', 'nik', 'nomor_rekening', 'two_factor_secret', 'code', 'recovery_code',
+                'token', 'challenge_token', // T-43: token reset password/aktivasi & tantangan login API
             ]);
             Telescope::hideRequestHeaders(['cookie', 'x-csrf-token', 'x-xsrf-token', 'authorization']);
         }

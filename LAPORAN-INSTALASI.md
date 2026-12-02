@@ -45,4 +45,5 @@ Hasil akhir: aplikasi berjalan, login semua akun dummy berhasil, **574 tes lulus
 
 - `.env.example` (Error 3)
 - `tests/Feature/P00/KonfigurasiTest.php` (Error 8)
-- `README.md.copy` — README yang dirancang ulang berdasarkan temuan di atas
+- `README.md.copy` — README yang dirancang ulang berdasarkan temuan di atas. **Sudah diterapkan** (commit `b521b68`): isinya kini menjadi `README.md`, sedangkan README sebelumnya disimpan sebagai `OLD_README.md`.
+- `composer.json` (02-12-2026): skrip `test` kembali memakai `Composer\Config::disableProcessTimeout` agar suite penuh tidak terhenti di 300 detik (temuan T-39).

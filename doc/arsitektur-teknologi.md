@@ -114,7 +114,7 @@ flowchart TB
  
 | Jenis | Alat | Target | Ref |
 |---|---|---|---|
-| Unit & feature test | Pest (di atas PHPUnit) | Cakupan ≥ 80% modul kritis | NFR-41 |
+| Unit & feature test | Pest (di atas PHPUnit) | Cakupan ≥ 80% modul kritis. Dijalankan dengan `composer test` (tanpa batas waktu Composer) di basis data MySQL terpisah `polibatam_verify_test` dengan akun `pv_test` (`07_akun_tes_lokal.sql`, A-71); skema dibuat dari migration yang sama. Per 02-12-2026: 575 tes | NFR-41 |
 | Uji API manual | Postman | Collection dihasilkan Scribe | — |
 | Uji API otomatis | Newman | Dijalankan sebelum *merge* | — |
 | Uji beban & konkurensi | k6 | NFR-14, NFR-20, NFR-27 | — |
@@ -158,19 +158,23 @@ app/
 │   ├── Rollover/            # PratinjauRollover, JalankanRollover
 │   ├── Master/, Cms/        # KelolaTrack, KelolaPeminatan, KelolaKontenCms
 │   └── Pengaturan/          # UbahPengaturan, KelolaKriteria
-├── Queries/                 # KatalogQuery, AntreanVerifikasiQuery, AntreanPembayaranQuery, DataPendaftaranQuery, KuotaQuery, RekapKeuanganQuery
-├── Services/                # AuditLogger, NikHasher, KodeUnikGenerator, NomorPendaftaranGenerator, Penghitung, TarifResolver, Pengaturan, Notifier, CekVersiData
+├── Queries/                 # KatalogQuery, AntreanVerifikasiQuery, AntreanPembayaranQuery, DataPendaftaranQuery, KuotaQuery, RekapKeuanganQuery, AkunAdminQuery
+├── Services/                # AuditLogger, NikHasher, KodeUnikGenerator, NomorPendaftaranGenerator, Penghitung, TarifResolver, Pengaturan, Notifier, CekVersiData, KunciLogin, CabutAkses
 ├── States/                  # state machine per entitas
 ├── Models/
-├── Policies/                # TagihanPolicy, PendaftaranPolicy, ArsipPeriodePolicy, ...
+├── Policies/                # PendaftaranPolicy (kepemilikan lain dicek di controller + middleware role)
 ├── Jobs/                    # EksporLaporan, BuatArsipPeriode, JalankanRollover (email notifikasi = Notification antrean)
+├── Events/, Listeners/      # FormulirDiajukan → TerbitkanTagihanFormulir; PeriodeDitutup → BuatArsipSaatPeriodeDitutup; PeminatanDibatalkan
+├── Exceptions/              # SudahDiverifikasi, TransisiTidakSah (409)
+├── Exports/                 # DataPendaftaranExport, ArsipPeriodeExport, RekapKeuanganExport
+├── Support/                 # Ui (Format, StatusBadge, Tampilan*), Http (PenanganGalat), Log (penyamaran), Database (BerkasSql), Preview
 ├── Console/Commands/        # perintah terjadwal
 ├── Http/
 │   ├── Controllers/
 │   │   ├── Web/{Peserta,Silau,Keuangan,Track,SuperAdmin,Admin}/
 │   │   └── Api/V1/
-│   ├── Requests/
-│   └── Resources/V1/
+│   ├── Middleware/          # JagaSesi (sesi tidak aktif), BatasiPermintaanSensitif
+│   └── Requests/            # FormRequest (respons API v1 dibentuk langsung di controller, tanpa folder Resources)
 └── Notifications/           # template email + in-app
 resources/views/             # Blade per peran
 routes/{web.php, api.php, console.php}
@@ -183,17 +187,17 @@ routes/{web.php, api.php, console.php}
 | Modul FR | Actions / Services utama |
 |---|---|
 | Akun & Akses (FR-01–07) | Fortify, Sanctum, `spatie/permission` |
-| Informasi Publik (FR-08–10) | `KatalogQuery`, `KontenCms` |
+| Informasi Publik (FR-08–10) | `KatalogQuery`, `KelolaKontenCms`, model `KontenCms` |
 | Pendaftaran (FR-11–17) | `SimpanDraf`, `NomorPendaftaranGenerator`, `AjukanFormulir`, `UnggahDokumen` |
 | Verifikasi Berkas (FR-18–25) | `VerifikasiDokumen`, `SelesaikanVerifikasi`, `BatalkanKedaluwarsa`, `TutupPeriode` (penempatan kuota & Daftar Tunggu ditiadakan, K-42) |
 | Tagihan & Pembayaran (FR-26–38, FR-57) | `TarifResolver`, `KodeUnikGenerator`, `TerbitkanTagihan`, `UnggahBukti`, `VerifikasiPembayaran`, `TerbitkanNpd`, `TetapkanJatuhTempo` |
-| Kuota & Refund (FR-39–44) | `EvaluasiKuotaMinimum`, `BatalkanPeminatan`, `HitungRefund`, `ProsesRefund` |
-| Data Master (FR-45–49) | CRUD Track/Peminatan, `SimpanVersiTarif`, `AturKuota` |
-| Periode & Rollover (FR-50–52, FR-58) | `PratinjauRollover`, `JalankanRollover` |
-| Notifikasi & Audit (FR-53–56) | `AuditLogger` (*hash chain*), Notifications |
+| Kuota & Refund (FR-39–44) | `KuotaQuery` (evaluasi kuota minimum, A-96), `BatalkanPeminatan`, `HitungRefund`, `ProsesRefund` |
+| Data Master (FR-45–49) | `KelolaTrack`, `KelolaPeminatan`, `SimpanVersiTarif`, `AturKuota`, `KuotaQuery` (dasbor kuota) |
+| Periode & Rollover (FR-50–52, FR-58) | `KelolaPeriode`, `BukaPeriode`, `TutupPeriode`, `PratinjauRollover`, `JalankanRollover` (+ job) |
+| Notifikasi & Audit (FR-53–56) | `AuditLogger` (*hash chain*), `Notifier` + `Pemberitahuan`, `UbahPengaturan`, `KelolaKriteria` |
 | Keamanan Akun, Mobile & Refund Bertahap (FR-59–62) | Fortify (TOTP wajib), `Api\V1\*` + Sanctum, `CekVersiData` (409), `HitungRefund` dengan `refund_items` |
-| Data Pendaftaran Admin (FR-63–64) | `DataPendaftaranQuery`, `PendaftaranPolicy`, `EksporDataPendaftaran` (+ job), `BersihkanEkspor`, VIEW `v_data_pendaftaran` |
-| Arsip Periode (FR-65–66) | `BuatArsipPeriode` (job), `UnduhArsipPeriode`, `ArsipPeriodePolicy`, model `ArsipPeriode`, *disk* `arsip` |
+| Data Pendaftaran Admin (FR-63–64) | `DataPendaftaranQuery`, scope `untukAdmin()`, `EksporDataPendaftaran` (+ job `EksporLaporan`), perintah `ekspor:bersihkan`, VIEW `v_data_pendaftaran` |
+| Arsip Periode (FR-65–66) | `BuatArsipPeriode` (job), `ArsipPeriodeController::unduh` (verifikasi SHA-256) dan `::ulang`, *middleware* role, model `ArsipPeriode`, *disk* `arsip` |
  
 ---
  
@@ -314,10 +318,11 @@ Setiap permintaan PUT/POST verifikasi menyertakan `versi` (nilai `updated_at` te
 | GET | `/admin/data-pendaftaran` | Daftar pendaftaran tanpa Draf + jumlah Draf, filter & pencarian | Semua admin | FR-63 |
 | GET | `/admin/data-pendaftaran/{nomor_pendaftaran}` | Detail baca-saja (Draf → 404) | Semua admin | FR-63 |
 | POST | `/admin/data-pendaftaran/ekspor` | Ekspor Excel/PDF (filter atau `ids` terpilih); > 10.000 baris → *job* | Admin SILAU, Super Admin | FR-64 |
-| GET | `/admin/ekspor/{berkas}` | Unduh file ekspor lewat URL bertanda tangan yang berlaku 24 jam; lewat batas → 410 | Pembuat ekspor | FR-64 |
+| GET | `/admin/data-pendaftaran/unduh?berkas=…` | Unduh file ekspor lewat URL bertanda tangan yang berlaku `masa_berlaku_ekspor_jam` (24); tanda tangan diubah → 403, kedaluwarsa/file dibersihkan → 410, file milik admin lain → 403 | Pembuat ekspor | FR-64 |
+| GET | `/admin/data-pendaftaran/{nomor_pendaftaran}/berkas/{versi}` | Buka dokumen pendaftar lewat URL bertanda tangan 15 menit | Semua admin | FR-63 |
 | GET | `/admin/arsip-periode` | Daftar arsip periode (status, jumlah baris, ukuran) | Admin SILAU, Super Admin | FR-66 |
 | GET | `/admin/arsip-periode/{id}/unduh` | Unduh arsip setelah verifikasi SHA-256 | Admin SILAU, Super Admin | FR-66 |
-| POST | `/admin/arsip-periode/{id}/ulangi` | Jadwalkan ulang pembuatan arsip berstatus Gagal | Super Admin | FR-65 |
+| POST | `/admin/arsip-periode/{id}/ulang` | Jadwalkan ulang pembuatan arsip berstatus Gagal | Super Admin | FR-65 |
  
 Tidak ada rute ubah atau hapus arsip. Nama rute bersifat ilustratif (K-35).
  
@@ -339,8 +344,8 @@ Kunci PIN/biometrik saat aplikasi dibuka kembali dari latar belakang **tidak dip
  
 Otorisasi berlapis:
 1. **Middleware role** (`spatie/permission`): membatasi akses per kelompok halaman/endpoint sesuai Matriks RBAC.
-2. **Policy**: membatasi akses per data, misalnya `TagihanPolicy::view` memastikan pemilik tagihan sama dengan pengguna yang login; `PendaftaranPolicy::view` menolak admin membuka Draf; `PendaftaranPolicy::export` dan `ArsipPeriodePolicy::download` hanya untuk Admin SILAU dan Super Admin; `ArsipPeriodePolicy::retry` hanya Super Admin (BR-64, BR-67, BR-69).
-3. **Query scope**: `Pendaftaran::untukAdmin()` menyaring `status <> 'draf'` di setiap *query* admin, sebagai lapis kedua setelah Policy.
+2. **Policy & cek kepemilikan**: `PendaftaranPolicy` (`view`, `update`, `unduhKartu`) memastikan peserta hanya membuka pendaftarannya sendiri; kepemilikan tagihan dan refund dicek di *controller* peserta (`user_id` ≠ pengguna login → 403). Admin tidak dapat membuka Draf: detail admin & API memakai `tersembunyiDariAdmin()` (→ 404). Ekspor data pendaftaran dan unduh arsip dibatasi *middleware* `role:admin_silau|super_admin`; picu ulang arsip `role:super_admin` dan hanya untuk arsip Gagal.
+3. **Query scope**: `Pendaftaran::untukAdmin()` menyaring `status <> 'draf'` **dan** `waktu_pengajuan IS NOT NULL` (Draf yang dibatalkan saat penutupan, T-35) di setiap *query* admin.
 4. **State machine**: menolak aksi yang tidak sah untuk status saat ini, dijawab `409` di API.
 ---
  

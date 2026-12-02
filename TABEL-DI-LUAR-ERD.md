@@ -38,7 +38,7 @@ Definisi persis: `database/migrations/lokal/2026_11_25_100000_create_telescope_e
    - Kueri pemeriksaan terakhir di `uji/01_cek_akun_dan_grants.sql` tetap lulus di lokal setelah `08` dijalankan.
 3. **`pv_app` boleh DELETE** di tabel ini, karena Telescope memangkas entri lama (`php artisan telescope:prune`, tombol *Clear* di UI). Perlakuannya sama dengan tabel infrastruktur `cache`, `sessions`, dan `jobs`. Ini bukan data domain, jadi tidak melanggar AE-03.
 4. **Data sensitif disamarkan** (AE-06, NFR-32). `AppServiceProvider` memanggil:
-   - `Telescope::hideRequestParameters([...])` untuk `nik`, `nomor_rekening`, `password`, `password_confirmation`, `_token`, `two_factor_secret`, `code`, `recovery_code`;
+   - `Telescope::hideRequestParameters([...])` untuk `nik`, `nomor_rekening`, `password`, `password_confirmation`, `current_password`, `_token`, `token`, `challenge_token`, `two_factor_secret`, `code`, `recovery_code` (tiga field baru ditambahkan 02-12-2026, T-43);
    - `hideRequestHeaders([...])` untuk `cookie`, `x-csrf-token`, `x-xsrf-token`, `authorization`.
 
    Terverifikasi 25-11-2026: POST `nik=2171…` tersimpan sebagai `"nik":"********"`. **Setiap field sensitif baru (mis. di P03, P09) wajib ditambahkan ke daftar ini.**

@@ -49,4 +49,13 @@ Sistem ini melibatkan 5 aktor utama dengan pembagian tugas dan hak akses yang te
    - Admin SILAU memvalidasi kelengkapan berkas.
    - Admin Keuangan memvalidasi bukti pembayaran pendaftaran.
 4. **Aktivasi & Pembayaran Semester 1:** Setelah berkas dan pembayaran awal valid, peserta resmi terdaftar di Semester 1 dan mendapatkan tagihan semester sesuai peminatannya untuk divalidasi oleh Admin Keuangan.
-5. **Transisi Semester Berikutnya:** Pada pergantian periode, sistem/Super Admin melakukan transisi status semester peserta, memicu pembuatan tagihan dinamis baru untuk semester berjalan.
+5. **Transisi Semester Berikutnya:** Pada pergantian periode, sistem/Super Admin melakukan transisi status semester peserta, memicu pembuatan tagihan dinamis baru untuk semester berjalan.---
+
+## 5. Catatan Implementasi (per 2 Desember 2026)
+Ringkasan di atas tetap menjadi deskripsi awal. Rincian yang diputuskan selama implementasi P00–P12 (lihat `keputusan-klasifikasi-scope.md` dan `srs-fr-br.md`):
+- **Role:** 5 role teknis (`peserta`, `admin_silau`, `admin_keuangan`, `admin_track`, `super_admin`). Calon Peserta dan Peserta Didik memakai role yang sama; yang membedakan adalah NPD yang sudah terbit (A-72).
+- **Urutan verifikasi:** berkas diverifikasi Admin SILAU lebih dulu (Diajukan → Masuk Kuota / Perlu Revisi). Tagihan formulir baru dapat dinyatakan Lunas setelah pendaftaran Masuk Kuota (BR-39). Lunas → NPD terbit → tagihan Semester 1.
+- **Kuota:** tidak ada kuota maksimum atau Daftar Tunggu (K-42). Kuota minimum dievaluasi saat periode ditutup; Super Admin memutuskan pembatalan peminatan beserta refund.
+- **Transisi semester:** rollover dijalankan Super Admin per periode akademik (pratinjau → eksekusi), menerbitkan tagihan semester berikutnya sesuai tarif peminatan.
+- **Kanal:** web untuk semua aktor; aplikasi mobile (belum dibangun, PM1–PM3) dan REST API v1 hanya untuk Admin SILAU dan Admin Keuangan.
+- **Tambahan di luar ringkasan awal:** refund, arsip periode, ekspor data, audit log, pengaturan sistem, CMS landing page, dan rekening institusi.

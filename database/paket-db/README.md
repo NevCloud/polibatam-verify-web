@@ -118,7 +118,7 @@ Produksi: Super Admin pertama dibuat lewat *seeder*/perintah Laravel dengan pass
 
 ## 4. Peringatan Teknis
 
-1. **`skip_name_resolve` di Windows.** Setelah aktif, `root@localhost` tidak lagi cocok untuk koneksi TCP `127.0.0.1` (HeidiSQL, terminal). Karena itu aktifkan **setelah** akun `pv_*` dibuat dan `pv_dba` terbukti bisa login. Untuk administrasi harian gunakan `pv_dba`.
+1. **`skip_name_resolve` di Windows.** Setelah aktif, `root@localhost` tidak lagi cocok untuk koneksi TCP `127.0.0.1` (HeidiSQL, terminal). Karena itu aktifkan **setelah** akun `pv_*` dibuat dan `pv_dba` terbukti bisa login. Untuk administrasi harian gunakan `pv_dba`. Bila root tetap diperlukan, baseline menyalakan `shared_memory = ON` sehingga root dapat masuk lewat `mysql -u root -p --protocol=MEMORY`. Karena itu tambahkan juga `protocol = TCP` di bagian `[client]` `my.ini`: tanpa itu, klien yang tidak memakai `-h 127.0.0.1` tersambung lewat *shared memory* sebagai `@localhost` dan login akun `pv_*` ditolak.
 2. **Penguncian akun.** 5 kali gagal login mengunci `pv_dba`/`pv_migrator` selama 1 hari. Buka sebagai root: `ALTER USER 'pv_dba'@'127.0.0.1' ACCOUNT UNLOCK;`. Penyebab paling umum: password berisi `#`/`;` tanpa tanda kutip di `.cnf`.
 3. **`SET_ANY_DEFINER`** ada di MySQL 8.2+ (termasuk 9.7). Di MySQL 8.0/8.1 ganti dengan `SET_USER_ID`.
 4. **`log_bin_trust_function_creators = ON`** diperlukan karena binlog aktif (BL-20) dan `pv_migrator` tidak punya SUPER. Tanpa ini `03_trigger.sql` gagal dengan `ERROR 1419`.

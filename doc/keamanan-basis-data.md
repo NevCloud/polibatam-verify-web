@@ -208,7 +208,7 @@ flowchart LR
  
 **IP server aplikasi:** `127.0.0.1` di Laragon. Di produksi diisi IP privat server aplikasi, mis. `10.10.1.20` [ASUMSI].
  
-**Host `localhost` vs `127.0.0.1`.** Di Linux, `localhost` berarti koneksi lewat *socket*. Di Laragon (Windows), klien `mysql.exe`/`mysqldump.exe` terhubung lewat TCP, dan dengan `skip_name_resolve=ON` (BL-14) koneksi TCP dicocokkan berdasarkan IP. Karena itu, di Laragon akun `pv_dba` dan `pv_backup` dibuat dengan host `127.0.0.1`. Pada skrip §3.2, ganti `'localhost'` menjadi `'127.0.0.1'` untuk kedua akun tersebut saat dijalankan di Laragon.
+**Host `localhost` vs `127.0.0.1`.** Di Linux, `localhost` berarti koneksi lewat *socket*. Di Laragon (Windows), klien `mysql.exe`/`mysqldump.exe` terhubung lewat TCP, dan dengan `skip_name_resolve=ON` (BL-14) koneksi TCP dicocokkan berdasarkan IP. Karena itu, di Laragon akun `pv_dba` dan `pv_backup` dibuat dengan host `127.0.0.1`. Pada skrip §3.2, ganti `'localhost'` menjadi `'127.0.0.1'` untuk kedua akun tersebut saat dijalankan di Laragon. Klien `mysql.exe` tanpa `-h` di Windows dapat memilih *shared memory* (tercatat sebagai `@localhost`); karena itu `[client] protocol = TCP` dipasang di `my.ini`, dan *shared memory* hanya dipakai sebagai jalur darurat root (`--protocol=MEMORY`).
  
 Pemisahan ini memenuhi syarat minimum checklist, yaitu akun administrator (`pv_dba`) terpisah dari akun aplikasi (`pv_app`). Pemisahan `pv_migrator` membuat akun yang dipakai aplikasi setiap hari tidak memiliki hak DDL, sehingga celah di aplikasi tidak bisa dipakai untuk `DROP`/`ALTER` tabel.
  
@@ -317,7 +317,7 @@ DB_REPORT_PASSWORD=********
  
 | Kontrol | Ketentuan | Evidence |
 |---|---|---|
-| `.env` tidak masuk Git | `.env` ada di `.gitignore`; repositori hanya berisi `.env.example` tanpa nilai | Isi `.gitignore` + `git log --all -- .env` kosong |
+| `.env` tidak masuk Git | Pola `.env*` di `.gitignore` (menutup juga salinan seperti `.env copy`); repositori hanya berisi `.env.example` tanpa nilai (tes `KonfigurasiTest`) | Isi `.gitignore` + `git log --all -- .env` kosong. Catatan: `.env copy` pernah ter-*commit* di repositori lama (T-41) |
 | Pemindaian *secret* | `gitleaks detect` dijalankan di CI sebelum *merge* | Laporan gitleaks tanpa temuan |
 | Hak akses file | `.env` milik user aplikasi, `chmod 640`; file `*.cnf` operasional `chmod 600` | `ls -l` tersanitasi |
 | Tidak tampil di layar *error* | `APP_DEBUG=false` di staging dan produksi, sehingga halaman *error* tidak membocorkan variabel lingkungan | Tangkapan layar halaman 500 generik |
@@ -383,7 +383,7 @@ Diturunkan dari Matriks RBAC (SRS §3). **C** = Create, **R** = Read, **U** = Up
 - Tidak ada `GRANT ALL ON *.*` untuk akun selain `root`.
 - `pv_app` **tidak memiliki DELETE** pada tabel domain. Sistem tidak pernah menghapus data domain: akun dinonaktifkan (`is_active`), track dinonaktifkan, dan dokumen, verifikasi, serta tarif disimpan sebagai riwayat (BR-26, BR-53, FR-17).
 - `pv_app` tidak memiliki UPDATE pada tabel riwayat, sehingga keputusan lama tidak dapat ditimpa walaupun ada *bug* atau injeksi.
-- *Privilege* diberikan per tabel, bukan `polibatam_verify.*`. Setiap *migration* yang menambah tabel wajib menambah GRANT pada skrip `database/grants.sql`. Skrip ini dijalankan oleh `pv_dba` setelah `migrate` di *pipeline deploy*.
+- *Privilege* diberikan per tabel, bukan `polibatam_verify.*`. Setiap *migration* yang menambah tabel wajib menambah GRANT pada skrip `database/paket-db/sql/05_grants_dan_kunci.sql`. Skrip ini dijalankan oleh `pv_dba` setelah `migrate` di *pipeline deploy*.
 ### 5.2 Skrip GRANT `pv_app`
  
 ```sql
@@ -493,7 +493,7 @@ mysql -h 127.0.0.1 -u pv_app -p polibatam_verify
 | TST-08 | DENY | `UPDATE tarifs SET nominal = 1 WHERE id = 1;` | `ERROR 1142 ... UPDATE command denied ...` |
 | TST-09 | DENY | `CREATE USER 'x'@'%' IDENTIFIED BY 'x';` | `ERROR 1227 (42000): Access denied; you need (at least one of) the CREATE USER privilege(s)` |
  
-**Uji aplikasi tetap berjalan (positif):** setelah GRANT diterapkan, jalankan *feature test* Pest (`php artisan test`) dan alur utama Postman. Semua harus lulus. Ini membuktikan *privilege* yang dicabut memang tidak dibutuhkan (UAS-05).
+**Uji aplikasi tetap berjalan (positif):** setelah GRANT diterapkan, jalankan *feature test* Pest (`composer test`, basis data `polibatam_verify_test`) dan alur utama Postman. Semua harus lulus. Ini membuktikan *privilege* yang dicabut memang tidak dibutuhkan (UAS-05).
  
 ---
  
@@ -536,6 +536,7 @@ bind-address              = 127.0.0.1
 local_infile              = OFF
 secure_file_priv          = "C:/laragon/data/mysql-secure"   ; Linux: /var/lib/mysql-files
 skip_name_resolve         = ON
+shared_memory             = ON                    ; Windows: jalur darurat root (--protocol=MEMORY)
 sql_mode                  = STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
 default_storage_engine    = InnoDB
 character_set_server      = utf8mb4
@@ -544,7 +545,12 @@ log_error_verbosity       = 3
 general_log               = OFF
 log_bin                   = ON
 binlog_expire_logs_seconds = 604800
+
+[client]
+protocol                  = TCP                   ; Windows: pv_* (host 127.0.0.1) tidak tersambung lewat shared memory
 ```
+
+Salinan lengkap: `database/paket-db/ops/my.ini.baseline`.
  
 ```sql
 INSTALL COMPONENT 'file://component_validate_password';
@@ -635,7 +641,7 @@ GRANT SELECT ON polibatam_verify.v_status_refund             TO 'pv_report'@'127
  
 | Aspek | Ketentuan |
 |---|---|
-| Algoritma | **bcrypt**, *driver* bawaan Laravel (`config/hashing.php`, `'driver' => 'bcrypt'`) |
+| Algoritma | **bcrypt**, *driver* bawaan Laravel (bawaan framework tanpa `config/hashing.php` terpublikasi; `BCRYPT_ROUNDS=12` di `.env`) |
 | *Cost* | `BCRYPT_ROUNDS=12` (NFR-02) |
 | *Salt* | 128-bit acak, dibuat otomatis untuk setiap *hash* dan disimpan di dalam string *hash* itu sendiri |
 | Format kolom | `users.password VARCHAR(255)`, isi 60 karakter: `$2y$12$` + 22 karakter *salt* + 31 karakter *hash* |
@@ -1059,7 +1065,7 @@ SHOW FULL TABLES FROM polibatam_verify_restore WHERE Table_type = 'VIEW';
 |---|---|---|
 | TST-37 | Jumlah baris asal vs pulih | Sama untuk semua tabel |
 | TST-38 | `CHECKSUM TABLE` | Nilai sama |
-| TST-39 | *Trigger* & VIEW | 2 *trigger* `audit_logs` dan 3 VIEW ada |
+| TST-39 | *Trigger* & VIEW | 6 *trigger* (termasuk 2 *trigger* `audit_logs`) dan 4 VIEW ada (`uji/06`) |
 | TST-40 | `audit:verifikasi-hash` diarahkan ke DB pulih | Rantai utuh |
 | TST-41 | Aplikasi lokal diarahkan sementara ke DB pulih (`DB_DATABASE=polibatam_verify_restore`, kredensial `pv_dba` sementara karena `pv_app` hanya berhak atas `polibatam_verify`) dengan `APP_KEY` yang sama, lalu buka detail pendaftar. Kembalikan `.env` setelah uji. | NIK terdekripsi benar, membuktikan data terenkripsi dapat dipulihkan |
 | TST-42 | Login akun uji di aplikasi yang memakai DB pulih | Berhasil, membuktikan *hash* password utuh |
@@ -1099,16 +1105,16 @@ Kasus uji dijalankan dengan Postman/Newman. Lampirkan tangkapan permintaan & res
 | TST-55 | *Invalid* | Token diubah 1 karakter | 401 |
 | TST-56 | *Revoked* | `POST /auth/logout`, lalu pakai token yang sama | 401 |
 | TST-57 | *Revoked* oleh admin | Super Admin menonaktifkan akun, lalu token lama dipakai | 401 |
-| TST-58 | *Expired* | `config/sanctum.php` `'expiration' => 720` (12 jam). Di DB uji, `created_at` token dimundurkan 13 jam. | 401 |
+| TST-58 | *Expired* | Token dibuat dengan `expires_at` = sekarang + 12 jam (`MasukMobile::JAM_TOKEN`, kolom `personal_access_tokens.expires_at`). Di DB uji, `expires_at` dimundurkan ke masa lalu. | 401 |
 | TST-59 | Penyimpanan | `SELECT LEFT(token, 12), CHAR_LENGTH(token) FROM personal_access_tokens;` | 64 karakter heksadesimal (*hash* SHA-256), bukan token asli |
  
-Catatan: nilai bawaan `expiration` Sanctum adalah `null` (token tidak kedaluwarsa), sehingga wajib diubah (TMN-14).
+Catatan: nilai bawaan `expiration` Sanctum adalah `null` (token tidak kedaluwarsa), sehingga kedaluwarsa wajib diatur (TMN-14). Implementasi P06: setiap token diterbitkan dengan `expires_at` 12 jam (`MasukMobile::JAM_TOKEN`), tanpa mengubah konfigurasi global.
  
 ### 14.4 Object / Ownership Authorization (UAS-11)
  
 | ID | Pelaku | Objek | Hasil yang diharapkan |
 |---|---|---|---|
-| TST-60 | Peserta A (web) | `/tagihan/{kode milik B}` | 403 (`TagihanPolicy::view`) |
+| TST-60 | Peserta A (web) | `/tagihan/{kode milik B}` | 403 (cek kepemilikan di `Peserta/TagihanController`) |
 | TST-61 | Peserta A (web) | `/tagihan/{kode milik A}` | 200 |
 | TST-62 | Peserta A (web) | Unduh dokumen KTP milik B | 403 |
 | TST-63 | Admin SILAU A (API) | `PATCH /notifikasi/{id milik admin B}/dibaca` | 404/403 |
@@ -1247,7 +1253,7 @@ Temuan berikut berasal dari tinjauan desain dan konfigurasi bawaan Laragon/Larav
 | TMN-11 | Ketersediaan | *Restore* belum pernah diuji | — | Tidak ada laporan uji |
 | TMN-12 | Akun aplikasi | *Privilege* `ALL` pada skema jika memakai satu akun | — | `SHOW GRANTS` sebelum |
 | TMN-13 | `pendaftarans` | Nama, alamat, no. HP, tanggal lahir tersimpan *plaintext* | Kontrol akses aplikasi | Struktur tabel |
-| TMN-14 | Token mobile | `expiration` Sanctum bawaan `null`, token tidak pernah kedaluwarsa | Logout mencabut token | `config/sanctum.php` |
+| TMN-14 | Token mobile | `expiration` Sanctum bawaan `null`, token tidak pernah kedaluwarsa | Logout mencabut token; token diterbitkan dengan `expires_at` 12 jam | `app/Actions/Akun/MasukMobile.php` (`JAM_TOKEN`) |
  
 ### 17.3 Security Risk Register
  
@@ -1266,7 +1272,7 @@ Temuan berikut berasal dari tinjauan desain dan konfigurasi bawaan Laragon/Larav
 | RSK-11 | TMN-11 | 3 | 4 | 12 | High | Prosedur & uji *restore* terjadwal | 1 | 4 | 4 | Low | TST-37 s.d. TST-42 |
 | RSK-12 | TMN-12 | 3 | 5 | 15 | High | GRANT per tabel (§5.2), `REVOKE` hak berlebih | 1 | 5 | 5 | Medium | TST-03 s.d. TST-09 |
 | RSK-13 | TMN-13 | 2 | 3 | 6 | Medium | VIEW untuk laporan, kontrol akses, enkripsi *backup* (risiko diterima) | 2 | 3 | 6 | Medium | TST-10 s.d. TST-13 |
-| RSK-14 | TMN-14 | 3 | 4 | 12 | High | `expiration = 720` menit | 1 | 4 | 4 | Low | TST-58 |
+| RSK-14 | TMN-14 | 3 | 4 | 12 | High | `expires_at` token = +12 jam (`MasukMobile`) | 1 | 4 | 4 | Low | TST-58 |
  
 L', I', dan Skor' adalah **target** setelah mitigasi. Nilai akhir ditetapkan berdasarkan hasil *retest*.
  
@@ -1278,10 +1284,10 @@ SHOW GRANTS FOR 'pv_app'@'127.0.0.1';
 -- GRANT ALL PRIVILEGES ON `polibatam_verify`.* TO `pv_app`@`127.0.0.1`
  
 REVOKE ALL PRIVILEGES ON polibatam_verify.* FROM 'pv_app'@'127.0.0.1';
-SOURCE database/grants.sql;   -- GRANT per tabel §5.2
+SOURCE database/paket-db/sql/05_grants_dan_kunci.sql;   -- GRANT per tabel §5.2
  
 -- Retest negatif: TST-03 s.d. TST-09 harus ERROR 1142/1227
--- Retest positif: php artisan test + koleksi Newman harus lulus
+-- Retest positif: composer test + koleksi Newman harus lulus
 ```
  
 ### 17.5 Format Laporan Retest
@@ -1332,26 +1338,26 @@ SOURCE database/grants.sql;   -- GRANT per tabel §5.2
  
 ## 19. Final Security Posture (UTS-20, UAS-20)
  
-**Kondisi saat ini:** seluruh kontrol **Dirancang**, belum diimplementasi dan diuji. Tabel ini diisi ulang setelah §16 dijalankan.
+**Kondisi per 2 Desember 2026 (setelah P00–P12):** kontrol tingkat basis data dan aplikasi sudah **diterapkan** dan sebagian besar dibuktikan lewat uji P00/P01/P06 dan tes Pest. Yang masih **Dirancang**: kontrol produksi Linux (firewall, backup GPG, uji restore di server) dan pemindaian rahasia gitleaks. §19.2 diisi setelah pengujian keamanan UAS (G-33/G-34, paket PN).
  
 ### 19.1 Rekap Temuan → Mitigasi → Retest
  
 | Temuan awal | Mitigasi | Hasil retest | Status akhir |
 |---|---|---|---|
-| TMN-01 Aplikasi memakai `root` | Akun `pv_app` + password `root` | — | Dirancang |
-| TMN-02 MySQL mendengarkan semua antarmuka | `bind-address`, *firewall* | — | Dirancang |
-| TMN-03 Audit tanpa hasil/event gagal | Kolom `hasil` + event baru (K-36) | — | Dirancang |
-| TMN-04 *Hash chain* bercabang | `GET_LOCK` | — | Dirancang |
-| TMN-05 Presisi `versi` | Kondisi status + `TIMESTAMP(6)` | — | Dirancang |
-| TMN-06 Kunci HMAC NIK | `NIK_HMAC_KEY` (K-36) | — | Dirancang |
+| TMN-01 Aplikasi memakai `root` | Akun `pv_app` + password `root` | TC-P00-03 (`pv_app@127.0.0.1`); Pest `NFR-48` (tidak ada koneksi `root`) | Diterapkan (P00) |
+| TMN-02 MySQL mendengarkan semua antarmuka | `bind-address`, *firewall* | Lokal: `bind-address = 127.0.0.1` (baseline `my.ini`) | Lokal diterapkan; *firewall* produksi Dirancang |
+| TMN-03 Audit tanpa hasil/event gagal | Kolom `hasil` + event baru (K-36) | Pest `tests/Feature/P01`, P02 (login/TOTP gagal, 403, 409 tercatat) | Diterapkan (P01–P02) |
+| TMN-04 *Hash chain* bercabang | `GET_LOCK` | `AuditLogger` memakai `GET_LOCK('audit_chain')`; Pest `NFR-31`; `audit:verifikasi-hash` (TC-P01-05) | Diterapkan (P01) |
+| TMN-05 Presisi `versi` | Kondisi status + `TIMESTAMP(6)` | `CekVersiData`; Pest `FR-61` (409 `SUDAH_DIVERIFIKASI`) | Diterapkan (P01, P04–P06) |
+| TMN-06 Kunci HMAC NIK | `NIK_HMAC_KEY` (K-36) | `NikHasher`; kunci nyata dipasang 25-11-2026 (T-11) | Diterapkan (P01) |
 | TMN-07 *Backup* tidak terenkripsi | GPG + kunci terpisah | — | Dirancang |
-| TMN-08 Injeksi kolom dinamis | *Binding* + *whitelist* | — | Dirancang |
-| TMN-09 Kredensial terekspos | `APP_DEBUG=false`, gitleaks | — | Dirancang |
-| TMN-10 `local_infile` | *Baseline* BL-11 s.d. BL-13 | — | Dirancang |
+| TMN-08 Injeksi kolom dinamis | *Binding* + *whitelist* | Query builder ber-*binding*; kolom urut dari *whitelist* (`DataPendaftaranQuery::URUT`). Uji injeksi khusus (UAS-12) belum | Diterapkan; retest di G-33 |
+| TMN-09 Kredensial terekspos | `APP_DEBUG=false`, gitleaks | `.env*` diabaikan Git (TC-P00-04); gitleaks belum terpasang (T-05); `.env copy` pernah ter-*commit* (T-41) | Sebagian |
+| TMN-10 `local_infile` | *Baseline* BL-11 s.d. BL-13 | Lokal: `local_infile = OFF`, `secure_file_priv` (baseline `my.ini`); `INTO OUTFILE` ditolak (TC-P00-03c) | Diterapkan (lokal) |
 | TMN-11 *Restore* belum diuji | Prosedur §13.3–13.4 | — | Dirancang |
-| TMN-12 *Privilege* berlebih | GRANT per tabel | — | Dirancang |
+| TMN-12 *Privilege* berlebih | GRANT per tabel | TC-P00-03c: `uji/02` TST-03..09 ditolak `ERROR 1142/1227` | Diterapkan (P00) |
 | TMN-13 PII *plaintext* | VIEW + kontrol akses (diterima) | — | Risiko diterima |
-| TMN-14 Token tanpa kedaluwarsa | `expiration = 720` | — | Dirancang |
+| TMN-14 Token tanpa kedaluwarsa | `expires_at` +12 jam per token (`MasukMobile`) | Pest `tests/Feature/P06` | Diterapkan (P06) |
  
 ### 19.2 Ringkasan Akhir (diisi setelah pengujian)
  

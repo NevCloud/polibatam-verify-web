@@ -298,6 +298,7 @@ Hasil yang diharapkan: semua lulus, 1 dilewati. Yang dilewati adalah tes kinerja
 | Email tidak muncul | Mailpit belum dijalankan, atau `queue:work` belum berjalan |
 | Perubahan `.env` tidak terbaca | Jalankan `php artisan config:clear`, lalu restart `php artisan serve`/`queue:work` |
 | `/_preview` menampilkan 404 | `PV_PREVIEW=true` dan `APP_ENV=local` belum diset |
+| `composer test` berhenti: *process exceeded the timeout of 300 seconds* | `composer.json` versi lama. Skrip `test` kini mematikan batas waktu (`Composer\Config::disableProcessTimeout`); bisa juga `php vendor/bin/pest` langsung |
 
 ---
 

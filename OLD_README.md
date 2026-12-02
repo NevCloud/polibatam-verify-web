@@ -1,3 +1,5 @@
+> **Usang (arsip).** Ini README sebelum uji instalasi ulang 2 Desember 2026. Panduan yang berlaku: [`README.md`](README.md); daftar perbaikannya ada di [`LAPORAN-INSTALASI.md`](LAPORAN-INSTALASI.md).
+
 # Polibatam Verify
 
 Sistem informasi pendaftaran dan administrasi akademik program **Microcredential Politeknik Negeri Batam**: formulir pendaftaran berbayar, verifikasi berkas (Admin SILAU), verifikasi pembayaran (Admin Keuangan), tagihan semester, refund, rollover semester, ekspor dan arsip periode.

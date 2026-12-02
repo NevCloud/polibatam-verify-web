@@ -793,7 +793,7 @@ Format setiap skenario: aktor, tujuan, prasyarat, pemicu, alur utama, alur alter
 | Rujukan | FR-34, FR-27 · BR-06, BR-41, BR-42 · K-23 |
  
 **Alur utama** (satu transaksi)
-1. Sistem membangkitkan NPD unik dengan format `MC-{TAHUN}-{KODE_PEMINATAN}-{NO_URUT}`.
+1. Sistem membangkitkan NPD unik dengan format dari pengaturan `format_npd` (bawaan `MC-{KODE_PEMINATAN}-{TAHUN}-{URUT4}`, contoh `MC-TRPL-2026-0001`).
 2. Sistem membuat data Peserta Didik dengan semester berjalan 1 dan status Belum Aktif Semester 1.
 3. Sistem mengubah status pendaftaran menjadi NPD Terbit dan *role* akun menjadi Peserta Didik.
 4. Sistem menerbitkan tagihan Semester 1 (tarif semester 1 + kode unik) beserta jatuh tempo.

@@ -57,7 +57,7 @@ Alur end-to-end:
 ### Testing & Kualitas
 | Alat | Target |
 |---|---|
-| Pest (PHPUnit) | Coverage ≥ 80% modul kritis |
+| Pest (PHPUnit) | Coverage ≥ 80% modul kritis. `composer test` di DB MySQL `polibatam_verify_test` (akun `pv_test`, `07_akun_tes_lokal.sql`); 575 tes (574 lulus + 1 uji kinerja opsional `PV_UJI_KINERJA=1`) |
 | Postman + Newman | API testing |
 | k6 | Load & concurrency testing |
 | Laravel Pint | Code formatting |
@@ -95,19 +95,22 @@ app/
 │   ├── Rollover/        # PratinjauRollover, JalankanRollover
 │   ├── Master/, Cms/    # KelolaTrack, KelolaPeminatan, KelolaKontenCms
 │   └── Pengaturan/      # UbahPengaturan, KelolaKriteria
-├── Queries/             # KatalogQuery, AntreanVerifikasiQuery, AntreanPembayaranQuery, DataPendaftaranQuery, KuotaQuery, RekapKeuanganQuery
-├── Services/            # AuditLogger, NikHasher, KodeUnikGenerator, NomorPendaftaranGenerator, Penghitung, TarifResolver, Pengaturan, Notifier, CekVersiData
+├── Queries/             # KatalogQuery, AntreanVerifikasiQuery, AntreanPembayaranQuery, DataPendaftaranQuery, KuotaQuery, RekapKeuanganQuery, AkunAdminQuery
+├── Services/            # AuditLogger, NikHasher, KodeUnikGenerator, NomorPendaftaranGenerator, Penghitung, TarifResolver, Pengaturan, Notifier, CekVersiData, KunciLogin, CabutAkses
 ├── States/              # state machine per entitas
 ├── Models/
-├── Policies/            # PendaftaranPolicy
+├── Policies/            # PendaftaranPolicy (kepemilikan tagihan/refund dicek di controller; akses admin lewat middleware role)
 ├── Jobs/                # EksporLaporan, BuatArsipPeriode, JalankanRollover
+├── Events/, Listeners/  # FormulirDiajukan, PeriodeDitutup, PeminatanDibatalkan
+├── Exceptions/          # SudahDiverifikasi, TransisiTidakSah (409)
+├── Exports/             # DataPendaftaranExport, ArsipPeriodeExport, RekapKeuanganExport
 ├── Console/Commands/
 ├── Http/
 │   ├── Controllers/
 │   │   ├── Web/{Peserta,Silau,Keuangan,Track,SuperAdmin,Admin}/
 │   │   └── Api/V1/
-│   ├── Requests/
-│   └── Resources/V1/
+│   ├── Middleware/      # JagaSesi, BatasiPermintaanSensitif
+│   └── Requests/
 └── Notifications/
 ```
 
@@ -217,12 +220,12 @@ Prioritas bila dokumen bertentangan: Keputusan Klarifikasi Scope > SRS (FR/BR/NF
 | Dokumen | Path |
 |---|---|
 | **PRD & Pembagian Tugas** | `doc/PRD-CLAUDE-CODE.md` |
-| Deskripsi Singkat | `doc/deskripsi-singkat-projek.md` |
-| Pedoman Microcredential | `doc/pedoman_program_microcredential_non_degree_2026.md` |
-| Keputusan Klarifikasi Scope (K-01–K-41) | `doc/keputusan-klarifikasi-scope.md` |
+| Deskripsi Singkat | `doc/deskripsi-singkat-project.md` |
+| Pedoman Microcredential | `doc/pedoman-microcredential.md` |
+| Keputusan Klarifikasi Scope (K-01–K-43) | `doc/keputusan-klasifikasi-scope.md` |
 | Pain Points | `doc/pain-points.md` |
 | User Personas | `doc/user-personas.md` |
-| User Stories | `doc/user-stories.md` |
+| User Stories | `doc/user stories.md` |
 | FR & BR (SRS) | `doc/srs-fr-br.md` |
 | NFR (SRS) | `doc/srs-nfr.md` |
 | ERD | `doc/erd.md` |
@@ -233,9 +236,13 @@ Prioritas bila dokumen bertentangan: Keputusan Klarifikasi Scope > SRS (FR/BR/NF
 | Arsitektur Teknologi | `doc/arsitektur-teknologi.md` |
 | Implementasi Basis Data | `doc/implementasi-basis-data.md` |
 | Keamanan Basis Data | `doc/keamanan-basis-data.md` |
-| Daftar Halaman Web (HW-01–56) | `doc/daftar-halaman-web.md` |
+| Daftar Halaman Web (HW-01–56) | `doc/daftar halaman web.md` |
 | Daftar Halaman Mobile (HM-01–37) | `doc/daftar-halaman-mobile.md` |
 | Design System & UI | `doc/design-memory.md` |
 | Review Desain Figma | `doc/review-desain-figma.md` |
 | Gantt Chart | `doc/gantt-chart.md` |
-| Paket SQL basis data | `database/paket-db/` |
+| Paket SQL basis data | `database/paket-db/` (+ `README.md` di dalamnya) |
+| Panduan instalasi lokal | `README.md` (root) |
+| Panduan & hasil uji per paket | `doc/uji/P00.md`–`P12.md` |
+| Registry progres, temuan, riwayat commit | `doc/registry/` |
+| Tabel di luar ERD (framework, Telescope) | `TABEL-DI-LUAR-ERD.md` |

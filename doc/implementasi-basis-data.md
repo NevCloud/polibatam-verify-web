@@ -3,15 +3,20 @@
 Implementasi *ERD & Kamus Data* dan *Dokumen Keamanan Basis Data* menjadi skrip MySQL yang siap dijalankan di **Laragon (MySQL 9.7)**, lalu di-*deploy* ke Linux.
  
 ```text
-polibatam-verify-db/
+database/paket-db/                     (di repositori aplikasi)
 ├── sql/                               ← dijalankan berurutan
 │   ├── 00_provisioning_akun.sql       root        DB, akun, kebijakan password
 │   ├── 01_skema_tabel.sql             pv_migrator 36 tabel (domain + framework)
+│   ├── 01b_rekening_institusi.sql     pv_migrator tabel rekening_institusis (migration 000004)
+│   ├── 01c_hapus_kuota_maksimum.sql   pv_migrator K-42 (migration 000005)
+│   ├── 01d_tagihan_snapshot_pengiriman.sql pv_migrator snapshot rekening + data pengiriman (000006)
 │   ├── 02_view.sql                    pv_migrator 4 VIEW laporan
 │   ├── 03_trigger.sql                 pv_migrator 6 trigger integritas
 │   ├── 04_seed_data_awal.sql          pv_migrator role, permission, pengaturan, checklist, track/peminatan
 │   ├── 05_grants_dan_kunci.sql        pv_dba      GRANT per tabel + kunci pv_migrator
-│   └── 06_seed_dummy_lokal.sql        pv_dba      data uji (KHUSUS LOKAL)
+│   ├── 06_seed_dummy_lokal.sql        pv_dba      data uji (KHUSUS LOKAL)
+│   ├── 07_akun_tes_lokal.sql          root        DB polibatam_verify_test + akun pv_test (KHUSUS LOKAL)
+│   └── 08_grants_telescope_lokal.sql  pv_dba      GRANT tabel telescope_* (KHUSUS LOKAL)
 ├── uji/                               ← evidence UTS/UAS
 │   ├── 01_cek_akun_dan_grants.sql     root        UTS-03/05/07/08
 │   ├── 02_uji_pv_app_allow_deny.sql   pv_app      UTS-06 (TST-01..09)
@@ -21,7 +26,7 @@ polibatam-verify-db/
 │   ├── 06_verifikasi_restore.sql      pv_dba      UTS-18 (TST-37..39)
 │   └── 07_locking_dua_sesi.md         pv_app ×2   UTS-15 (CC-01, CC-02, CC-05)
 └── ops/
-    ├── my.ini.baseline                security baseline BL-06..BL-20
+    ├── my.ini.baseline                security baseline BL-06..BL-20 (+ shared_memory, [client] protocol=TCP)
     ├── dba.cnf.example, backup.cnf.example
     ├── env.database.example           potongan .env Laravel
     ├── backup-db.ps1, restore-db.ps1  Laragon
@@ -116,7 +121,7 @@ Produksi: Super Admin pertama dibuat lewat *seeder*/perintah Laravel dengan pass
  
 ## 4. Peringatan Teknis
  
-1. **`skip_name_resolve` di Windows.** Setelah aktif, `root@localhost` tidak lagi cocok untuk koneksi TCP `127.0.0.1` (HeidiSQL, terminal). Karena itu aktifkan **setelah** akun `pv_*` dibuat dan `pv_dba` terbukti bisa login. Untuk administrasi harian gunakan `pv_dba`.
+1. **`skip_name_resolve` di Windows.** Setelah aktif, `root@localhost` tidak lagi cocok untuk koneksi TCP `127.0.0.1` (HeidiSQL, terminal). Karena itu aktifkan **setelah** akun `pv_*` dibuat dan `pv_dba` terbukti bisa login. Untuk administrasi harian gunakan `pv_dba`. Jalur darurat root: `mysql -u root -p --protocol=MEMORY` (baseline menyalakan `shared_memory = ON`). Tambahkan juga `protocol = TCP` di bagian `[client]` `my.ini`: tanpa itu klien `mysql` tanpa `-h` tersambung lewat *shared memory* sebagai `@localhost`, sehingga login `pv_*` (host `127.0.0.1`) ditolak (T-40).
 2. **Penguncian akun.** 5 kali gagal login mengunci `pv_dba`/`pv_migrator` selama 1 hari. Buka sebagai root: `ALTER USER 'pv_dba'@'127.0.0.1' ACCOUNT UNLOCK;`. Penyebab paling umum: password berisi `#`/`;` tanpa tanda kutip di `.cnf`.
 3. **`SET_ANY_DEFINER`** ada di MySQL 8.2+ (termasuk 9.7). Di MySQL 8.0/8.1 ganti dengan `SET_USER_ID`.
 4. **`log_bin_trust_function_creators = ON`** diperlukan karena binlog aktif (BL-20) dan `pv_migrator` tidak punya SUPER. Tanpa ini `03_trigger.sql` gagal dengan `ERROR 1419`.

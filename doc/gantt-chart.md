@@ -6,9 +6,20 @@ Disusun berdasarkan seluruh dokumen Project: *Pain Points*, *User Personas*, *Us
 - ID tugas `G-xx`, *milestone* `MS-xx`, asumsi melanjutkan nomor terakhir (A-65 dst.).
 - Durasi dalam **hari kerja** (Senin–Jumat). Libur yang sudah dikeluarkan: 25 Desember 2026 dan 1 Januari 2027.
 - Fase 0 memakai tanggal pembuatan dokumen di Project (20–22 November 2026). Fase 1–6 adalah **rencana**, dimulai 25 November 2026.
+- Realisasi dicatat di kolom Status §3 dan §0 di bawah; diagram §2 tetap menunjukkan **rencana awal**.
 - Pelaksana: **Web/Backend** (Laravel + Blade), **Mobile** (Flutter), **Penguji** (pengembang yang menguji keamanan secara lokal, K-36), **QA**, **Deploy**.
 - Pada diagram, tugas merah (`crit`) berada di **jalur kritis**: keterlambatan tugas ini langsung menggeser *go-live*.
 - `[ASUMSI]` menandai detail yang belum dikonfirmasi.
+---
+
+## 0. Realisasi (per 2 Desember 2026)
+
+- **Backend & web P00–P12 selesai 25–30 November 2026** dengan bantuan Claude Code, jauh lebih awal dari rencana G-09 s.d. G-24 (7 Des 2026 – 1 Mar 2027). P00–P08 **Disetujui**; P09–P12 **Menunggu Uji** (`registry/progres.md`).
+- **MS-03** (alur verifikasi end-to-end + API v1) tercapai 26 November 2026. **MS-05** (fitur web lengkap, HW-01–56) tercapai secara kode 30 November 2026; menunggu persetujuan uji P09–P12.
+- Tes otomatis: 575 tes Pest (574 lulus + 1 uji kinerja opsional dilewati). Cakupan ≥ 80% (G-35) belum diukur.
+- Belum dimulai: mobile Flutter (G-26 s.d. G-32, paket PM1–PM3), gerbang NFR lintas modul (PN: k6, Newman, alert proses terjadwal T-25), keamanan UAS (G-33/G-34), UAT, dan deploy Linux (Fase 5–6).
+- Sisa lingkungan lokal: gitleaks (T-05), Nginx `.test` (T-10), migration `000008` + GRANT kriteria di DB lokal (T-37).
+
 ---
  
 ## 1. Milestone
@@ -108,25 +119,25 @@ gantt
 | G-04 | Desain Figma web 56 halaman | — | 21 Nov 2026 | 22 Nov 2026 | — | — | review-desain-figma.md, daftar-halaman-web.md, K-39, K-40 | Selesai |
 | G-05 | Desain Figma mobile 37 layar | — | 22 Nov 2026 | 22 Nov 2026 | — | — | daftar-halaman-mobile.md, K-41 | Selesai |
 | G-06 | Paket implementasi basis data dan uji pra-rilis | — | 22 Nov 2026 | 22 Nov 2026 | — | — | implementasi-basis-data.md | Selesai |
-| G-07 | Sinkronisasi dokumen K-41 | Web/Backend | 25 Nov 2026 | 26 Nov 2026 | 2 | — | US-30, UC, AD, SD, arsitektur §11 (K-41) | Rencana |
-| G-08 | Eksekusi paket DB di Laragon dan baseline my.ini | Penguji | 25 Nov 2026 | 26 Nov 2026 | 2 | G-06 | implementasi §1, keamanan §6 | Rencana |
-| G-09 | Setup proyek Laravel 13 (3 koneksi DB, Fortify, Sanctum, spatie, Pint, Larastan, gitleaks) | Web/Backend | 27 Nov 2026 | 1 Des 2026 | 3 | G-07 | arsitektur §3, §8.1 | Rencana |
-| G-10 | Migration dan seeder dari skrip SQL | Web/Backend | 2 Des 2026 | 4 Des 2026 | 3 | G-09 | implementasi §4 butir 5, ERD | Rencana |
-| G-11 | Pengambilan evidence UTS tingkat DB (TST-01–42, backup/restore) | Penguji | 27 Nov 2026 | 2 Des 2026 | 4 | G-08 | keamanan §3–§13, uji/01–07 | Rencana |
+| G-07 | Sinkronisasi dokumen K-41 | Web/Backend | 25 Nov 2026 | 26 Nov 2026 | 2 | — | US-30, UC, AD, SD, arsitektur §11 (K-41) | Selesai 30 Nov 2026 (sinkron dokumen dengan P01–P12, K-42/K-43) |
+| G-08 | Eksekusi paket DB di Laragon dan baseline my.ini | Penguji | 25 Nov 2026 | 26 Nov 2026 | 2 | G-06 | implementasi §1, keamanan §6 | Selesai 25 Nov 2026 (T-06, `ops/my.ini.baseline`) |
+| G-09 | Setup proyek Laravel 13 (3 koneksi DB, Fortify, Sanctum, spatie, Pint, Larastan, gitleaks) | Web/Backend | 27 Nov 2026 | 1 Des 2026 | 3 | G-07 | arsitektur §3, §8.1 | Selesai 25 Nov 2026 (P00; gitleaks belum terpasang, T-05) |
+| G-10 | Migration dan seeder dari skrip SQL | Web/Backend | 2 Des 2026 | 4 Des 2026 | 3 | G-09 | implementasi §4 butir 5, ERD | Selesai 25 Nov 2026 (P00; migration menjalankan berkas SQL) |
+| G-11 | Pengambilan evidence UTS tingkat DB (TST-01–42, backup/restore) | Penguji | 27 Nov 2026 | 2 Des 2026 | 4 | G-08 | keamanan §3–§13, uji/01–07 | Sebagian (TST lewat TC-P00-03c/22–25; laporan praktikum minggu 08) |
 | G-12 | Laporan UTS (CIA mapping, final posture) | Penguji | 3 Des 2026 | 4 Des 2026 | 2 | G-11 | keamanan §18–§19 | Rencana |
-| G-13 | Layanan inti (AuditLogger, NikHasher, CekVersiData, state machine, Notifier) | Web/Backend | 7 Des 2026 | 10 Des 2026 | 4 | G-10 | class diagram §3, NFR-28, NFR-31 | Rencana |
-| G-14 | Modul akun dan akses + 2FA (HW-05–12) | Web/Backend | 11 Des 2026 | 17 Des 2026 | 5 | G-13 | FR-01–07, FR-59, US-01–03, US-27 | Rencana |
-| G-15 | Modul pendaftaran (HW-13–16) | Web/Backend | 18 Des 2026 | 28 Des 2026 | 6 | G-14 | FR-11–17, US-04–07 | Rencana |
-| G-16 | Verifikasi berkas dan kuota (HW-25–26) | Web/Backend | 29 Des 2026 | 6 Jan 2027 | 6 | G-15 | FR-18–25, FR-61, US-08–11 | Rencana |
-| G-17 | Tagihan dan pembayaran (HW-17–20, HW-28–29, HW-56) | Web/Backend | 7 Jan 2027 | 18 Jan 2027 | 8 | G-16 | FR-26–38, FR-57, FR-67–68, US-12–16 | Rencana |
-| G-18 | REST API v1 (auth 2FA, verifikasi, 409, Scribe) | Web/Backend | 19 Jan 2027 | 25 Jan 2027 | 5 | G-17 | arsitektur §6, FR-60–61, FR-69 | Rencana |
-| G-19 | Data master, tarif, kuota (HW-33–37) | Web/Backend | 26 Jan 2027 | 1 Feb 2027 | 5 | G-18 | FR-45–49, US-21–24 | Rencana |
-| G-20 | Halaman publik dan CMS (HW-01–04, HW-46) | Web/Backend | 2 Feb 2027 | 4 Feb 2027 | 3 | G-19 | FR-08–10 | Rencana |
-| G-21 | Refund dan pembatalan peminatan (HW-30–32) | Web/Backend | 5 Feb 2027 | 11 Feb 2027 | 5 | G-20 | FR-39–44, FR-62, US-18–20 | Rencana |
-| G-22 | Periode dan rollover semester | Web/Backend | 12 Feb 2027 | 17 Feb 2027 | 4 | G-21 | FR-50–52, FR-58, US-25–26 | Rencana |
-| G-23 | Data pendaftaran, ekspor, arsip periode (HW-22–24, HW-27) | Web/Backend | 18 Feb 2027 | 23 Feb 2027 | 4 | G-22 | FR-63–66, US-31–32 | Rencana |
-| G-24 | Notifikasi, audit log, akun admin, pengaturan, halaman sistem (HW-44–55) | Web/Backend | 24 Feb 2027 | 1 Mar 2027 | 4 | G-23 | FR-53–56, US-27–29 | Rencana |
-| G-25 | Kontrak API v1 (OpenAPI dari arsitektur §6.4) | Mobile | 25 Nov 2026 | 26 Nov 2026 | 2 | — | arsitektur §6 | Rencana |
+| G-13 | Layanan inti (AuditLogger, NikHasher, CekVersiData, state machine, Notifier) | Web/Backend | 7 Des 2026 | 10 Des 2026 | 4 | G-10 | class diagram §3, NFR-28, NFR-31 | Selesai 25 Nov 2026 (P01, Disetujui) |
+| G-14 | Modul akun dan akses + 2FA (HW-05–12) | Web/Backend | 11 Des 2026 | 17 Des 2026 | 5 | G-13 | FR-01–07, FR-59, US-01–03, US-27 | Selesai 25 Nov 2026 (P02, Disetujui) |
+| G-15 | Modul pendaftaran (HW-13–16) | Web/Backend | 18 Des 2026 | 28 Des 2026 | 6 | G-14 | FR-11–17, US-04–07 | Selesai 26 Nov 2026 (P03, Disetujui) |
+| G-16 | Verifikasi berkas dan kuota (HW-25–26) | Web/Backend | 29 Des 2026 | 6 Jan 2027 | 6 | G-15 | FR-18–25, FR-61, US-08–11 | Selesai 26 Nov 2026 (P04, Disetujui) |
+| G-17 | Tagihan dan pembayaran (HW-17–20, HW-28–29, HW-56) | Web/Backend | 7 Jan 2027 | 18 Jan 2027 | 8 | G-16 | FR-26–38, FR-57, FR-67–68, US-12–16 | Selesai 26 Nov 2026 (P05, Disetujui) |
+| G-18 | REST API v1 (auth 2FA, verifikasi, 409, Scribe) | Web/Backend | 19 Jan 2027 | 25 Jan 2027 | 5 | G-17 | arsitektur §6, FR-60–61, FR-69 | Selesai 26 Nov 2026 (P06, Disetujui; Newman belum dijalankan, T-27) |
+| G-19 | Data master, tarif, kuota (HW-33–37) | Web/Backend | 26 Jan 2027 | 1 Feb 2027 | 5 | G-18 | FR-45–49, US-21–24 | Selesai 26 Nov 2026 (P07, Disetujui) |
+| G-20 | Halaman publik dan CMS (HW-01–04, HW-46) | Web/Backend | 2 Feb 2027 | 4 Feb 2027 | 3 | G-19 | FR-08–10 | Selesai 26 Nov 2026 (P08, Disetujui) |
+| G-21 | Refund dan pembatalan peminatan (HW-30–32) | Web/Backend | 5 Feb 2027 | 11 Feb 2027 | 5 | G-20 | FR-39–44, FR-62, US-18–20 | Selesai 28 Nov 2026 (P09, Menunggu Uji) |
+| G-22 | Periode dan rollover semester | Web/Backend | 12 Feb 2027 | 17 Feb 2027 | 4 | G-21 | FR-50–52, FR-58, US-25–26 | Selesai 30 Nov 2026 (P10, Menunggu Uji) |
+| G-23 | Data pendaftaran, ekspor, arsip periode (HW-22–24, HW-27) | Web/Backend | 18 Feb 2027 | 23 Feb 2027 | 4 | G-22 | FR-63–66, US-31–32 | Selesai 30 Nov 2026 (P11, Menunggu Uji) |
+| G-24 | Notifikasi, audit log, akun admin, pengaturan, halaman sistem (HW-44–55) | Web/Backend | 24 Feb 2027 | 1 Mar 2027 | 4 | G-23 | FR-53–56, US-27–29 | Selesai 30 Nov 2026 (P12, Menunggu Uji; halaman sistem di P00, akun admin di P02) |
+| G-25 | Kontrak API v1 (OpenAPI dari arsitektur §6.4) | Mobile | 25 Nov 2026 | 26 Nov 2026 | 2 | — | arsitektur §6 | Selesai 26 Nov 2026 (Scribe: `postman/` OpenAPI + collection, P06) |
 | G-26 | Setup Flutter dan komponen PV/M | Mobile | 27 Nov 2026 | 2 Des 2026 | 4 | G-25 | daftar-halaman-mobile.md, K-41 | Rencana |
 | G-27 | Layar bersama HM-01–07 (login, 2FA, dasbor, notifikasi) | Mobile | 3 Des 2026 | 9 Des 2026 | 5 | G-26 | FR-59–60, FR-53 | Rencana |
 | G-28 | Admin SILAU HM-08–22 termasuk Fast Verify | Mobile | 10 Des 2026 | 21 Des 2026 | 8 | G-27 | FR-18–22, FR-69, BR-74 | Rencana |
