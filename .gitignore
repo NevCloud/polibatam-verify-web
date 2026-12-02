@@ -1,8 +1,8 @@
 *.log
 .DS_Store
-.env
-.env.backup
-.env.production
+# Semua file .env* (termasuk salinan seperti ".env copy") berisi rahasia; hanya .env.example yang di-commit
+.env*
+!.env.example
 .phpactor.json
 .phpunit.result.cache
 /.fleet
