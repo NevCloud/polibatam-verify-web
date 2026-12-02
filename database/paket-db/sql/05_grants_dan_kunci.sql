@@ -50,7 +50,7 @@ GRANT SELECT, INSERT ON polibatam_verify.verifikasi_dokumens TO 'pv_app'@'127.0.
 GRANT SELECT, INSERT ON polibatam_verify.audit_logs          TO 'pv_app'@'127.0.0.1';
 
 -- C. Referensi (diisi seeder oleh pv_migrator)
-GRANT SELECT ON polibatam_verify.kriteria_checklists   TO 'pv_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE ON polibatam_verify.kriteria_checklists TO 'pv_app'@'127.0.0.1';   -- P12 HW-48: Super Admin kelola kriteria (tanpa DELETE: nonaktifkan)
 GRANT SELECT ON polibatam_verify.roles                 TO 'pv_app'@'127.0.0.1';
 GRANT SELECT ON polibatam_verify.permissions           TO 'pv_app'@'127.0.0.1';
 GRANT SELECT ON polibatam_verify.role_has_permissions  TO 'pv_app'@'127.0.0.1';

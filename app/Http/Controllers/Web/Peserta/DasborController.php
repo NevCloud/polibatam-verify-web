@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Dokumen;
 use App\Models\Pendaftaran;
 use App\Models\PeriodePendaftaran;
+use App\Models\Refund;
 use App\Models\User;
 use App\Services\NikHasher;
 use App\Support\Ui\Format;
@@ -28,6 +29,11 @@ class DasborController extends Controller
             'portal' => PortalContext::dariPengguna($user, 'Dashboard'),
             'sapaan' => strtok($user->name, ' ') ?: $user->name,
             'notifikasi' => NotifikasiController::terbaru($user, 3),
+            // AC-19.3: refund terbaru (status, nominal, tanggal perubahan status)
+            'refund' => ($r = Refund::where('user_id', $user->id)->latest('id')->first()) ? [
+                'kode' => $r->kode(), 'status' => $r->status->label(), 'nominal' => Format::rupiah($r->nominal),
+                'tanggal' => Format::tanggal($r->updated_at), 'href' => route('refund.show', $r),
+            ] : null,
         ];
 
         if (! $p) {

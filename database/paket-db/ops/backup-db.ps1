@@ -14,7 +14,6 @@ New-Item -ItemType Directory -Force -Path $dir | Out-Null
 $ts  = (Get-Date).ToUniversalTime().ToString("yyyyMMddTHHmmssZ")
 $out = Join-Path $dir "polibatam_verify_$ts.sql"
 
-# --result-file, BUKAN redirect '>': PowerShell 5.1 menulis UTF-16 sehingga dump rusak.
 & "$bin\mysqldump.exe" --defaults-extra-file="$cnf" `
   --single-transaction --triggers --no-tablespaces --set-gtid-purged=OFF `
   --result-file="$out" polibatam_verify

@@ -114,9 +114,18 @@ final class PortalContext
             'Tarif Peminatan' => 'admin.tarif.index',
             'Kuota per Periode' => 'admin.kuota.index',
             'Dasbor Kuota' => 'admin.kuota.dasbor',
+            'Refund' => $admin ? 'admin.refund.index' : 'refund.index',
+            'Evaluasi Kuota' => 'admin.evaluasi-kuota.index',
+            'Periode' => 'admin.periode-pendaftaran.index',
+            'Data Pendaftaran' => 'admin.data-pendaftaran.index',
+            'Arsip Periode' => 'admin.arsip-periode.index',
+            'Rollover' => 'admin.rollover.index',
             'Formulir' => 'pendaftaran.saya',
             'Status' => 'status',
-            'Notifikasi' => $admin ? null : 'notifikasi', // STUB-FE(P12): notifikasi admin
+            'Notifikasi' => $admin ? 'admin.notifikasi' : 'notifikasi',
+            'Audit Log' => 'admin.audit-log.index',
+            'Pengaturan Sistem' => 'admin.pengaturan.index',
+            'Kriteria Checklist' => 'admin.kriteria-checklist.index',
             default => null, // STUB-FE(P03–P12): rute menu lain dibuat bersama halamannya
         };
 

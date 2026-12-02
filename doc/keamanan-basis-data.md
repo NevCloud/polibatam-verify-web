@@ -82,7 +82,7 @@ Disusun berdasarkan *Checklist Luaran Keamanan Proyek Basis Data* (Bagian 1 Asse
 | 11 | `dokumens`, `dokumen_versis` | Metadata dokumen | Terbatas | M | H | M | `path`, `nama_asli` | Pemilik; Admin SILAU, Super Admin |
 | 12 | `verifikasi_dokumens` | Keputusan verifikasi | Internal | M | H | M | `alasan`, `diverifikasi_oleh` | Admin SILAU, Super Admin |
 | 13 | `audit_logs` | Jejak audit (*hash chain*) | Internal | M | **H** | M | `nilai_sebelum`, `nilai_sesudah`, `ip_address` | Super Admin (R) |
-| 14 | `peminatan_periodes` | Kuota & slot | Internal | L | **H** | H | `slot_terpakai`, `kuota_maks` | Admin Track, Super Admin; Admin SILAU (R) |
+| 14 | `peminatan_periodes` | Kuota minimum & pembatalan peminatan | Internal | L | **H** | H | `kuota_min`, `status`, `dasar_pembatalan` | Admin Track, Super Admin; Admin SILAU (R) |
 | 15 | `tarifs` | Tarif berversi | Internal | L | **H** | H | `nominal` | Admin Track, Super Admin (CRU); Admin Keuangan (R) |
 | 16 | `periode_pendaftarans`, `periode_akademiks` | Periode & *rollover* | Internal | L | H | H | `rollover_dijalankan_pada` | Super Admin |
 | 17 | `pengaturans` | Parameter bisnis | Internal | L | H | M | `nilai` (mis. format NPD) | Super Admin |
@@ -361,10 +361,11 @@ Diturunkan dari Matriks RBAC (SRS §3). **C** = Create, **R** = Read, **U** = Up
  
 | Objek | `pv_app` | `pv_report` | `pv_migrator` | `pv_backup` | `pv_dba` |
 |---|---|---|---|---|---|
-| Tabel domain baca-tulis (16 tabel, §5.2-A) | SELECT, INSERT, UPDATE | — | ALL | SELECT | ALL |
+| Tabel domain baca-tulis (18 tabel, §5.2-A) | SELECT, INSERT, UPDATE (+ DELETE pada `tracks`, `peminatans`, `peminatan_periodes` — A-93, hanya data yang belum pernah dipakai) | — | ALL | SELECT | ALL |
 | Tabel riwayat *append-only*: `tarifs`, `dokumen_versis`, `verifikasi_dokumens` | SELECT, INSERT | — | ALL | SELECT | ALL |
 | `audit_logs` | SELECT, INSERT | — | ALL | SELECT | ALL (diblokir *trigger*) |
-| Tabel referensi: `kriteria_checklists`, `roles`, `permissions`, `role_has_permissions`, `model_has_permissions` | SELECT | — | ALL | SELECT | ALL |
+| `kriteria_checklists` | SELECT, INSERT, UPDATE (P12 HW-48; tanpa DELETE — dinonaktifkan) | — | ALL | SELECT | ALL |
+| Tabel referensi: `roles`, `permissions`, `role_has_permissions`, `model_has_permissions` | SELECT | — | ALL | SELECT | ALL |
 | `model_has_roles`, `password_reset_tokens` | SELECT, INSERT, DELETE | — | ALL | SELECT | ALL |
 | Tabel infrastruktur: `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, `personal_access_tokens` | SELECT, INSERT, UPDATE, DELETE | — | ALL | SELECT | ALL |
 | VIEW `v_*` (§7) | — | SELECT | ALL | SELECT, SHOW VIEW | ALL |
@@ -386,12 +387,12 @@ Diturunkan dari Matriks RBAC (SRS §3). **C** = Create, **R** = Read, **U** = Up
 ### 5.2 Skrip GRANT `pv_app`
  
 ```sql
--- A. Tabel domain baca-tulis, tanpa DELETE (16 tabel)
+-- A. Tabel domain baca-tulis (18 tabel); DELETE hanya pada 3 tabel data master (A-93, BR-53)
 GRANT SELECT, INSERT, UPDATE ON polibatam_verify.users                TO 'pv_app'@'127.0.0.1';
-GRANT SELECT, INSERT, UPDATE ON polibatam_verify.tracks               TO 'pv_app'@'127.0.0.1';
-GRANT SELECT, INSERT, UPDATE ON polibatam_verify.peminatans           TO 'pv_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE, DELETE ON polibatam_verify.tracks       TO 'pv_app'@'127.0.0.1';  -- hapus hanya bila belum pernah dipakai
+GRANT SELECT, INSERT, UPDATE, DELETE ON polibatam_verify.peminatans   TO 'pv_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON polibatam_verify.periode_pendaftarans TO 'pv_app'@'127.0.0.1';
-GRANT SELECT, INSERT, UPDATE ON polibatam_verify.peminatan_periodes   TO 'pv_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE, DELETE ON polibatam_verify.peminatan_periodes TO 'pv_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON polibatam_verify.pendaftarans         TO 'pv_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON polibatam_verify.dokumens             TO 'pv_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON polibatam_verify.peserta_didiks       TO 'pv_app'@'127.0.0.1';
@@ -403,6 +404,8 @@ GRANT SELECT, INSERT, UPDATE ON polibatam_verify.refund_items         TO 'pv_app
 GRANT SELECT, INSERT, UPDATE ON polibatam_verify.pengaturans          TO 'pv_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON polibatam_verify.konten_cms           TO 'pv_app'@'127.0.0.1';
 GRANT SELECT, INSERT, UPDATE ON polibatam_verify.notifications        TO 'pv_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE ON polibatam_verify.arsip_periodes       TO 'pv_app'@'127.0.0.1';  -- write-once dijaga trigger
+GRANT SELECT, INSERT, UPDATE ON polibatam_verify.rekening_institusis  TO 'pv_app'@'127.0.0.1';  -- 01b (T-16), tanpa DELETE (BR-70)
  
 -- B. Riwayat append-only
 GRANT SELECT, INSERT ON polibatam_verify.tarifs              TO 'pv_app'@'127.0.0.1';
@@ -410,8 +413,8 @@ GRANT SELECT, INSERT ON polibatam_verify.dokumen_versis      TO 'pv_app'@'127.0.
 GRANT SELECT, INSERT ON polibatam_verify.verifikasi_dokumens TO 'pv_app'@'127.0.0.1';
 GRANT SELECT, INSERT ON polibatam_verify.audit_logs          TO 'pv_app'@'127.0.0.1';
  
--- C. Referensi (diisi seeder oleh pv_migrator)
-GRANT SELECT ON polibatam_verify.kriteria_checklists   TO 'pv_app'@'127.0.0.1';
+-- C. Referensi (diisi seeder oleh pv_migrator); kriteria dikelola Super Admin (P12 HW-48)
+GRANT SELECT, INSERT, UPDATE ON polibatam_verify.kriteria_checklists TO 'pv_app'@'127.0.0.1';
 GRANT SELECT ON polibatam_verify.roles                 TO 'pv_app'@'127.0.0.1';
 GRANT SELECT ON polibatam_verify.permissions           TO 'pv_app'@'127.0.0.1';
 GRANT SELECT ON polibatam_verify.role_has_permissions  TO 'pv_app'@'127.0.0.1';
@@ -437,8 +440,9 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON polibatam_verify.personal_access_tokens 
 |---|---|---|---|
 | SELECT | Semua tabel aplikasi | Membaca data untuk halaman, API, Policy, dan perhitungan | Semua FR |
 | INSERT | Tabel domain, riwayat, `audit_logs` | Registrasi, formulir, unggah, keputusan verifikasi, tagihan, refund, entri audit | FR-01, FR-11, FR-14, FR-20, FR-27, FR-42, FR-55 |
-| UPDATE | Tabel domain (bukan riwayat) | Perubahan status melalui *state machine*, `slot_terpakai`, data rekening, pengaturan | NFR-28 |
-| DELETE | `model_has_roles` | `syncRoles()` menghapus *role* lama saat Calon Peserta menjadi Peserta Didik (BR-06) atau *role* admin diubah | FR-06 |
+| UPDATE | Tabel domain (bukan riwayat) | Perubahan status melalui *state machine*, data rekening, pengaturan, kriteria *checklist* | NFR-28 |
+| DELETE | `tracks`, `peminatans`, `peminatan_periodes` | Menghapus data master yang belum pernah dipakai; selain itu dinonaktifkan (A-93) | BR-53 |
+| DELETE | `model_has_roles` | `syncRoles()` menghapus *role* lama saat *role* admin diubah (peserta tetap satu *role* `peserta`, A-72) | FR-06 |
 | DELETE | `password_reset_tokens` | Token reset dihapus setelah dipakai atau diganti | FR-05 |
 | DELETE | `personal_access_tokens` | Mencabut token saat logout, akun nonaktif, atau *role* berubah | FR-60, NFR-47 |
 | DELETE | `sessions`, `cache*`, `jobs*` | Pembersihan session/cache dan pengambilan *job* dari antrean | — |
@@ -756,10 +760,10 @@ Semua proses memakai `DB::transaction(fn () => ..., attempts: 3)`. Laravel menja
  
 | ID | Proses (Action) | Perubahan data dalam satu transaksi | Ref |
 |---|---|---|---|
-| TRX-01 | `TempatkanKuota` | Kunci `peminatan_periodes` → `slot_terpakai + 1` → `pendaftarans.status = masuk_kuota` (atau `daftar_tunggu` + nomor urut) → `INSERT tagihans` formulir → `INSERT audit_logs` | FR-22, BR-16 |
-| TRX-02 | `VerifikasiPembayaran` + `TerbitkanNpd` | `tagihans.status = lunas` → `bukti_pembayarans.keputusan = diterima` → `INSERT peserta_didiks` (NPD) → `pendaftarans.status = npd_terbit` → ganti *role* di `model_has_roles` → `INSERT audit_logs` | FR-32, FR-34, BR-06, BR-41 |
-| TRX-03 | `BatalkanKedaluwarsa` + `PromosikanDaftarTunggu` | `pendaftarans.status = dibatalkan` → `tagihans.status = dibatalkan` → `slot_terpakai − 1` → promosi antrean pertama → `INSERT audit_logs` | FR-24, BR-21 |
-| TRX-04 | `BatalkanPeminatan` | `peminatan_periodes.status = dibatalkan` → semua `pendaftarans` & `peserta_didiks` terkait `dibatalkan` → tagihan terbuka `dibatalkan` → `INSERT refunds` + `refund_items` → `INSERT audit_logs` | FR-41, BR-24, K-34 |
+| TRX-01 | `VerifikasiDokumen` + `SelesaikanVerifikasi` | Keputusan per dokumen (`INSERT verifikasi_dokumens`, `dokumens.status`) → kunci `pendaftarans` → `status = masuk_kuota` + `waktu_masuk_kuota` (semua wajib Valid, tanpa kuota maksimum, K-42) atau `perlu_revisi` → `INSERT audit_logs` | FR-20, FR-21, BR-17 |
+| TRX-02 | `VerifikasiPembayaran` + `TerbitkanNpd` | `tagihans.status = lunas` → `bukti_pembayarans.keputusan = diterima` → `INSERT peserta_didiks` (NPD) → `pendaftarans.status = npd_terbit` → `INSERT tagihans` Semester 1 → `INSERT audit_logs` (*role* tetap `peserta`, A-72) | FR-32, FR-34, BR-06, BR-41 |
+| TRX-03 | `BatalkanKedaluwarsa` | `pendaftarans.status = dibatalkan` (Masuk Kuota > `batas_pelunasan_formulir_hari`) → tagihan formulir terbuka `dibatalkan` → `INSERT audit_logs` (tanpa pelepasan slot, K-42) | FR-24, BR-21 |
+| TRX-04 | `BatalkanPeminatan` | `peminatan_periodes.status = dibatalkan` → semua `pendaftarans` & `peserta_didiks` terkait `dibatalkan` → `INSERT refunds` + `refund_items` dari tagihan Lunas & Menunggu Verifikasi (T-30) → tagihan terbuka `dibatalkan` → `INSERT audit_logs` | FR-41, BR-24, K-34 |
 | TRX-05 | `ProsesRefund` | `refund_items.disertakan` → `refunds.nominal` & `status` → `INSERT audit_logs` | FR-44, FR-62 |
 | TRX-06 | `JalankanRollover` | Kunci `periode_akademiks` → `peserta_didiks.semester_berjalan + 1` / `selesai_masa_program` → `INSERT tagihans` semester → `rollover_dijalankan_pada` → `INSERT audit_logs` | FR-52, BR-44 |
 | TRX-07 | `SimpanVersiTarif` | `INSERT tarifs` → `INSERT audit_logs` | FR-47, BR-26 |
@@ -822,7 +826,7 @@ Catatan: di klien MySQL, *error* hanya membatalkan pernyataan yang gagal, bukan 
  
 | ID | Data yang diakses bersamaan | Risiko | Strategi | Uji |
 |---|---|---|---|---|
-| CC-01 | `peminatan_periodes.slot_terpakai` (slot terakhir kuota) | Dua admin memverifikasi bersamaan, slot melebihi kuota | **Pesimistis:** transaksi + `SELECT ... FOR UPDATE` pada baris kuota. Transaksi kedua menunggu sampai yang pertama *commit*, lalu membaca slot terbaru. | TST-25, TST-26 |
+| CC-01 | Penghitung nomor pendaftaran `pengaturans.urut_nomor_pendaftaran_{TAHUN}` | Dua Draf disimpan bersamaan mendapat nomor `PV-{TAHUN}-{6 digit}` yang sama | **Pesimistis:** transaksi + `SELECT ... FOR UPDATE` pada baris penghitung; UNIQUE `nomor_pendaftaran` sebagai pengaman terakhir. (Sebelumnya slot kuota; ditiadakan K-42.) | TST-25, TST-26 |
 | CC-02 | Keputusan verifikasi `tagihans` / `dokumens` dari web dan mobile | Dua admin memutus data yang sama (*lost update*) | **Optimistis:** klien mengirim `versi` (`updated_at`). `UPDATE ... WHERE id = ? AND status = 'menunggu_verifikasi' AND updated_at = ?`. Jika 0 baris berubah → `409 SUDAH_DIVERIFIKASI` (FR-61). | TST-27 |
 | CC-03 | `tagihans.kode_unik` | Dua tagihan terbuka mendapat nominal total sama | Indeks UNIQUE `kunci_kode_unik` + *retry* hingga 3 kali saat `1062 Duplicate entry` | TST-28 |
 | CC-04 | `refund_items.tagihan_id` | Tagihan yang sama dikembalikan dua kali | Indeks UNIQUE `tagihan_id` | TST-29 |
@@ -832,23 +836,25 @@ Catatan: di klien MySQL, *error* hanya membatalkan pernyataan yang gagal, bukan 
  
 ### 11.1 Demonstrasi CC-01 (dua sesi MySQL)
  
-Kondisi awal: `peminatan_periodes` id 3, `kuota_maks = 30`, `slot_terpakai = 29`.
+Kondisi awal: `pengaturans` kunci `urut_nomor_pendaftaran_2026` bernilai `418`. (Demonstrasi slot kuota versi lama ditiadakan karena tidak ada kuota maksimum, K-42.)
  
 | Langkah | Sesi A | Sesi B |
 |---|---|---|
 | 1 | `START TRANSACTION;` | |
-| 2 | `SELECT slot_terpakai, kuota_maks FROM peminatan_periodes WHERE id = 3 FOR UPDATE;` → 29 / 30 | |
+| 2 | `SELECT nilai FROM pengaturans WHERE kunci = 'urut_nomor_pendaftaran_2026' FOR UPDATE;` → 418 | |
 | 3 | | `START TRANSACTION;` |
-| 4 | | `SELECT ... WHERE id = 3 FOR UPDATE;` → **menunggu (terkunci)** |
-| 5 | `UPDATE peminatan_periodes SET slot_terpakai = 30 WHERE id = 3;` | (masih menunggu) |
-| 6 | `COMMIT;` | Kunci terlepas → membaca **30 / 30** |
-| 7 | | Aplikasi memutuskan `daftar_tunggu`; `COMMIT;` |
+| 4 | | `SELECT ... WHERE kunci = 'urut_nomor_pendaftaran_2026' FOR UPDATE;` → **menunggu (terkunci)** |
+| 5 | `UPDATE pengaturans SET nilai = '419' WHERE kunci = 'urut_nomor_pendaftaran_2026';` | (masih menunggu) |
+| 6 | `COMMIT;` → Draf A = `PV-2026-000419` | Kunci terlepas → membaca **419** |
+| 7 | | `UPDATE … nilai = '420'`; `COMMIT;` → Draf B = `PV-2026-000420` |
  
-**TST-26 (uji beban):** k6 mengirim 50 permintaan selesai-verifikasi bersamaan untuk peminatan dengan sisa 1 slot. Hasil yang diharapkan: tepat 1 pendaftaran `masuk_kuota`, sisanya `daftar_tunggu`, dan query berikut mengembalikan 0 baris:
+**TST-26 (uji beban):** k6 mengirim 50 permintaan simpan Draf pertama bersamaan. Hasil yang diharapkan: 50 nomor pendaftaran berbeda dan berurutan, dan query berikut mengembalikan 0 baris:
  
 ```sql
-SELECT id FROM peminatan_periodes WHERE slot_terpakai > kuota_maks;
+SELECT nomor_pendaftaran FROM pendaftarans GROUP BY nomor_pendaftaran HAVING COUNT(*) > 1;
 ```
+ 
+Uji otomatis Pest (`tests/Feature/P11`) memeriksa urutan penghitung dan penolakan duplikat oleh UNIQUE; uji paralel multi-proses dijalankan di PN (k6).
  
 ### 11.2 Catatan CC-02
  
@@ -1384,7 +1390,7 @@ SOURCE database/grants.sql;   -- GRANT per tabel §5.2
 | A-55 | `updated_at` tabel yang diverifikasi memakai `TIMESTAMP(6)`. | §11.2 | Disetujui, diterapkan bersama §20 (K-36) |
 | A-56 | Ekspor laporan dan dasbor membaca VIEW melalui akun `pv_report`. | §7 | Disetujui, diterapkan bersama §20 (K-36) |
 | A-57 | Retensi *backup* 7 harian + 4 mingguan, jadwal 01.00 WIB. | §13.1 | Standar awal |
-| A-58 | Data master `kriteria_checklists` diisi melalui *seeder*, sehingga `pv_app` cukup SELECT. | §5.2 | Standar awal |
+| A-58 | Data master `kriteria_checklists` diisi melalui *seeder*; sejak P12 Super Admin mengelolanya di HW-48, sehingga `pv_app` mendapat SELECT, INSERT, UPDATE (tanpa DELETE). | §5.2 | Direvisi P12 (T-37) |
 | A-59 | IP privat server aplikasi produksi (contoh `10.10.1.20`) dan `auth_socket` untuk `root` di Linux. | §3.1 | Menunggu server Linux (K-26) |
  
 ---

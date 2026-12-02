@@ -42,7 +42,7 @@ class VerifikasiBerkasController extends Controller
 
     public function show(Request $request, Pendaftaran $pendaftaran): View
     {
-        abort_if($pendaftaran->adalahDraf(), 404); // BR-64: Draf tidak pernah terlihat admin
+        abort_if($pendaftaran->tersembunyiDariAdmin(), 404); // BR-64: Draf tidak pernah terlihat admin
         TampilanPendaftaran::muat($pendaftaran);
         $pp = $pendaftaran->peminatanPeriode;
         $ringkasan = TampilanPendaftaran::ringkasan($pendaftaran);
@@ -75,7 +75,7 @@ class VerifikasiBerkasController extends Controller
 
     public function simpan(Request $request, Pendaftaran $pendaftaran, VerifikasiDokumen $verifikasi, SelesaikanVerifikasi $selesaikan): RedirectResponse
     {
-        abort_if($pendaftaran->adalahDraf(), 404);
+        abort_if($pendaftaran->tersembunyiDariAdmin(), 404);
         /** @var User $admin */
         $admin = $request->user();
 
@@ -114,7 +114,7 @@ class VerifikasiBerkasController extends Controller
     /** Document viewer admin (NFR-07c, NFR-12): URL bertanda tangan ≤ 15 menit; Draf tidak pernah dapat dibuka (BR-64). */
     public function lihat(Pendaftaran $pendaftaran, DokumenVersi $versi): StreamedResponse
     {
-        abort_if($pendaftaran->adalahDraf(), 404);
+        abort_if($pendaftaran->tersembunyiDariAdmin(), 404);
         abort_unless($versi->dokumen()->where('pendaftaran_id', $pendaftaran->id)->exists(), 404);
         abort_unless(Storage::disk(UnggahDokumen::DISK)->exists($versi->path), 404);
 

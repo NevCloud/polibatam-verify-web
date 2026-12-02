@@ -46,16 +46,17 @@ class TerbitkanTagihan
         });
     }
 
-    public function semester(PesertaDidik $pd, int $semesterKe): ?Tagihan
+    /** $periode: periode akademik tujuan (rollover P10); tanpa itu = periode akademik berikutnya menurut tanggal. */
+    public function semester(PesertaDidik $pd, int $semesterKe, ?PeriodeAkademik $periode = null): ?Tagihan
     {
-        return DB::transaction(function () use ($pd, $semesterKe) {
+        return DB::transaction(function () use ($pd, $semesterKe, $periode) {
             $ada = Tagihan::where('peserta_didik_id', $pd->id)->where('semester_ke', $semesterKe)->first(); // BR-33 (UNIQUE)
 
-            return $ada ?? $this->terbitkan($pd->pendaftaran, 'semester', $semesterKe, $pd);
+            return $ada ?? $this->terbitkan($pd->pendaftaran, 'semester', $semesterKe, $pd, $periode);
         });
     }
 
-    private function terbitkan(Pendaftaran $p, string $jenis, ?int $semesterKe, ?PesertaDidik $pd): ?Tagihan
+    private function terbitkan(Pendaftaran $p, string $jenis, ?int $semesterKe, ?PesertaDidik $pd, ?PeriodeAkademik $periode = null): ?Tagihan
     {
         $peminatan = $p->peminatanPeriode->peminatan;
         $label = $jenis === 'formulir' ? 'formulir' : "Semester {$semesterKe}";
@@ -77,7 +78,7 @@ class TerbitkanTagihan
             return null;
         }
 
-        [$periodeAkademik, $jatuhTempo] = $jenis === 'semester' ? $this->jatuhTempoSemester() : [null, null];
+        [$periodeAkademik, $jatuhTempo] = $jenis === 'semester' ? $this->jatuhTempoSemester($periode) : [null, null];
         $tahun = Format::wib(now())->year;
 
         $data = [
@@ -131,10 +132,10 @@ class TerbitkanTagihan
      *
      * @return array{0: PeriodeAkademik|null, 1: string|null}
      */
-    private function jatuhTempoSemester(): array
+    private function jatuhTempoSemester(?PeriodeAkademik $periode): array
     {
         $hariIni = Format::wib(now())->toDateString();
-        $periode = PeriodeAkademik::where('tanggal_mulai', '>', $hariIni)->orderBy('tanggal_mulai')->first();
+        $periode ??= PeriodeAkademik::where('tanggal_mulai', '>', $hariIni)->orderBy('tanggal_mulai')->first();
         if (! $periode) {
             return [null, null];
         }

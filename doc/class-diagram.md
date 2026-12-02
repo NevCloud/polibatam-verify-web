@@ -92,8 +92,6 @@ classDiagram
  
     class PeminatanPeriode {
         +int kuota_min
-        +int kuota_maks
-        +int slot_terpakai
         +string status
         +DasarPembatalan dasar_pembatalan
         +string alasan_pembatalan
@@ -119,7 +117,6 @@ classDiagram
         +int tahun_lulus
         +datetime waktu_pengajuan
         +datetime waktu_masuk_kuota
-        +int nomor_urut_tunggu
         +int durasi_semester_snapshot
         +string alasan_batal
         +nikTersamar() string
@@ -307,7 +304,7 @@ classDiagram
 | Peminatan ◆ Tarif | Komposisi | 1 : 1..* | BR-25, BR-26. Tarif berversi, versi lama tidak diubah. |
 | PeriodePendaftaran ◆ PeminatanPeriode | Komposisi | 1 : 0..* | BR-15. Kuota melekat pada pasangan peminatan–periode. |
 | PeriodePendaftaran → ArsipPeriode | Asosiasi | 1 : 0..1 | BR-69. Satu arsip beku per periode; arsip tidak ikut terhapus dan tidak dapat diubah setelah Tersedia. |
-| PeminatanPeriode → Pendaftaran | Asosiasi | 1 : 0..* | BR-16, BR-17. `slot_terpakai` dikunci saat penempatan kuota. |
+| PeminatanPeriode → Pendaftaran | Asosiasi | 1 : 0..* | BR-17. Tanpa kuota maksimum dan tanpa penghitung slot (K-42). |
 | User → Pendaftaran | Asosiasi | 1 : 0..* | BR-08. Maksimal satu pendaftaran non-akhir per periode. |
 | Pendaftaran ◆ Dokumen | Komposisi | 1 : 3..4 | BR-11. 3 dokumen wajib + 1 opsional. |
 | Dokumen ◆ DokumenVersi | Komposisi | 1 : 1..* | FR-17. Riwayat setiap unggahan. |
@@ -341,8 +338,7 @@ classDiagram
  
     class Role {
         <<enumeration>>
-        CALON_PESERTA
-        PESERTA_DIDIK
+        PESERTA
         ADMIN_SILAU
         ADMIN_KEUANGAN
         ADMIN_TRACK
@@ -355,9 +351,7 @@ classDiagram
         DIAJUKAN
         PERLU_REVISI
         MASUK_KUOTA
-        DAFTAR_TUNGGU
         NPD_TERBIT
-        TIDAK_TERTAMPUNG
         DIBATALKAN
     }
  
@@ -418,7 +412,6 @@ classDiagram
     class SebabRefund {
         <<enumeration>>
         PEMINATAN_DIBATALKAN
-        TIDAK_TERTAMPUNG
     }
  
     class DasarPembatalan {
@@ -493,11 +486,8 @@ classDiagram
         +putuskan(Dokumen d, Keputusan k, array checklist, string alasan, string versi) void
         +selesaikan(Pendaftaran p, string versi) StatusPendaftaran
     }
-    class TempatkanKuota {
-        +handle(Pendaftaran p) StatusPendaftaran
-    }
-    class PromosikanDaftarTunggu {
-        +handle(PeminatanPeriode pp) int
+    class SelesaikanVerifikasi {
+        +handle(Pendaftaran p, User admin) Pendaftaran
     }
     class BatalkanKedaluwarsa {
         +handle() int
@@ -632,10 +622,7 @@ classDiagram
     SimpanDraf ..> NikHasher
     AjukanFormulir ..> TerbitkanTagihan
     VerifikasiDokumen ..> CekVersiData
-    VerifikasiDokumen ..> TempatkanKuota
-    TempatkanKuota ..> PromosikanDaftarTunggu
-    BatalkanKedaluwarsa ..> PromosikanDaftarTunggu
-    TutupPeriode ..> HitungRefund
+    VerifikasiDokumen ..> SelesaikanVerifikasi
     TutupPeriode ..> BuatArsipPeriode
     VerifikasiPembayaran ..> CekVersiData
     VerifikasiPembayaran ..> TerbitkanNpd
@@ -663,7 +650,6 @@ classDiagram
  
     VerifikasiDokumen ..> Notifier
     VerifikasiPembayaran ..> Notifier
-    PromosikanDaftarTunggu ..> Notifier
     BatalkanPeminatan ..> Notifier
     TutupPeriode ..> Notifier
     EksporDataPendaftaran ..> Notifier
@@ -679,24 +665,24 @@ classDiagram
 | `AjukanFormulir` | Validasi kelengkapan, ubah Draf → Diajukan, kunci peminatan, terbitkan tagihan formulir | Transaksi | FR-11–13, FR-26 · BR-07–09 |
 | `UnggahDokumen` | Validasi MIME/ukuran, simpan versi baru di disk *private* | — | FR-14 · BR-11, BR-12, BR-14 |
 | `VerifikasiDokumen` | Simpan keputusan per dokumen, selesaikan verifikasi, tentukan Perlu Revisi / lanjut ke kuota. Hanya menerima satu pendaftaran per panggilan (tanpa versi massal) | Transaksi + cek versi (409) | FR-20, FR-21, FR-61 · BR-13, BR-61, BR-66 |
-| `TempatkanKuota` | Masuk Kuota atau Daftar Tunggu sesuai slot | `lockForUpdate()` baris `PeminatanPeriode` | FR-22 · BR-16, BR-17 |
-| `PromosikanDaftarTunggu` | Naikkan Daftar Tunggu (FIFO) sebanyak slot tersedia | `lockForUpdate()` | FR-23 · BR-18, BR-19 |
-| `BatalkanKedaluwarsa` | Batalkan Masuk Kuota > 7 hari tanpa pelunasan, lepas slot | Transaksi per pendaftaran | FR-24 · BR-21 |
-| `TutupPeriode` | Tutup periode; Daftar Tunggu → Tidak Tertampung + refund; Draf → Dibatalkan dan dikunci; catat ringkasan ke *audit log*; kirim notifikasi; *dispatch* `BuatArsipPeriode` setelah *commit* | Transaksi utama + transaksi per batch Draf (idempoten) | FR-25 · BR-22, BR-47, BR-65, BR-69 |
+| `SelesaikanVerifikasi` | Semua dokumen wajib Valid → Masuk Kuota (tanpa batas jumlah, K-42); ada yang Ditolak → Perlu Revisi | Transaksi + kunci baris pendaftaran (409) | FR-21 · BR-13, BR-17 |
+| `BatalkanKedaluwarsa` | Batalkan Masuk Kuota yang tagihan formulirnya belum Lunas > `batas_pelunasan_formulir_hari` (tanpa pelepasan slot, K-42) | Transaksi per pendaftaran | FR-24 · BR-21 |
+| `TutupPeriode` | Tutup periode; Draf → Dibatalkan dan dikunci; catat ringkasan ke *audit log*; kirim notifikasi; *dispatch* `PeriodeDitutup` → *job* `BuatArsipPeriode` setelah *commit*. Penandaan kuota minimum dihitung di evaluasi kuota (`KuotaQuery`), tidak disimpan | Transaksi per periode (idempoten) | FR-25 · BR-65, BR-69 |
+| `BukaPeriode` | Periode Dijadwalkan yang tanggal mulainya tercapai → Dibuka (`periode:buka`) | Transaksi per periode (idempoten) | FR-50 · BR-54 |
 | `UnggahBukti` | Cek status tagihan dan *hash*, simpan bukti, ubah ke Menunggu Verifikasi | Transaksi | FR-29, FR-30 · BR-36, BR-37 |
 | `VerifikasiPembayaran` | Lunas/Tolak, gerbang ganda, aktivasi semester, panggil `TerbitkanNpd`. Hanya satu tagihan per panggilan | Transaksi + cek versi (409) | FR-31–35, FR-61 · BR-38–42, BR-46, BR-66 |
-| `TerbitkanNpd` | Bangkitkan NPD, buat `PesertaDidik`, ubah *role*, terbitkan tagihan Semester 1 | Satu transaksi atomik | FR-34 · BR-06, BR-41, BR-42 |
+| `TerbitkanNpd` | Bangkitkan NPD, buat `PesertaDidik` (*role* tetap `peserta`, A-72), terbitkan tagihan Semester 1 | Satu transaksi atomik | FR-34 · BR-06, BR-41, BR-42 |
 | `TerbitkanTagihan` | Ambil tarif berlaku, *snapshot* nominal, kode unik, jatuh tempo H-7 atau kosong | Transaksi | FR-26–28 · BR-27–35 |
 | `TetapkanJatuhTempo` | Isi jatuh tempo manual (boleh tanggal lampau) | Transaksi | FR-57 · BR-35 |
-| `PratinjauRollover` / `JalankanRollover` | Hitung dampak, eksekusi transisi semester | Satu transaksi atomik, sekali per periode | FR-51, FR-52 · BR-44, BR-45 |
-| `BatalkanPeminatan` | Batalkan pendaftaran dan tagihan terbuka, buat refund | Transaksi | FR-40, FR-41 · BR-24, BR-47 |
+| `PratinjauRollover` / `JalankanRollover` | Hitung dampak (naik / Selesai / Tertahan / dilewati, T-32), eksekusi transisi semester lewat *job* antrean (K-35) | Satu transaksi atomik, sekali per periode | FR-51, FR-52 · BR-44, BR-45 |
+| `BatalkanPeminatan` | Batalkan semua pendaftaran (termasuk Draf & NPD Terbit), Peserta Didik, tagihan terbuka; buat refund dari tagihan Lunas & Menunggu Verifikasi (T-30); *dispatch* `PeminatanDibatalkan` | Satu transaksi; notifikasi setelah *commit* | FR-40, FR-41 · BR-24, BR-47 |
 | `HitungRefund` | Kumpulkan tagihan Lunas/Menunggu Verifikasi yang belum pernah di-refund menjadi `RefundItem` | UNIQUE `refund_items.tagihan_id` | FR-42, FR-62 · BR-48, BR-63 |
 | `ProsesRefund` | Pencocokan mutasi, pengecualian, penyelesaian dengan bukti transfer; status Ditolak otomatis jika seluruh rincian dikecualikan | Transaksi | FR-44 · BR-49–51 |
 | `DataPendaftaranQuery` | Daftar pendaftaran untuk admin dengan filter, pencarian (nama, nomor, NIK lewat `nik_hash`), urut, paginasi; selalu memakai `scopeUntukAdmin()`; hitung jumlah Draf sebagai agregat; sediakan data dan ringkasan arsip dari `v_data_pendaftaran` | Baca saja | FR-63, FR-65 · BR-62, BR-64 |
 | `EksporDataPendaftaran` | Bentuk file Excel/PDF dari VIEW `v_data_pendaftaran` (tanpa Draf, NIK tersamar) di *disk* `ekspor` untuk hasil filter atau baris terpilih; > 10.000 baris dijalankan sebagai *job* dan tautan bertanda tangan 24 jam dikirim lewat notifikasi; catat `ekspor_data_pendaftaran` | Baca saja; *job* antrean untuk data besar | FR-64 · BR-58, BR-67 |
 | `BersihkanEkspor` | Hapus file di *disk* `ekspor` yang berumur > masa berlaku (`Pengaturan` `masa_berlaku_ekspor_jam`, default 24) | Dijalankan terjadwal setiap jam; tidak menyentuh *disk* `arsip` | FR-64 · BR-67 · NFR-50 |
 | `BuatArsipPeriode` | *Job* idempoten: lewati jika arsip sudah Tersedia; bentuk `.xlsx` (lembar data + ringkasan), tulis ke *disk* `arsip` tanpa menimpa, hitung SHA-256, tandai Tersedia; catat `buat_arsip_periode`; jika percobaan habis tandai Gagal dan beri tahu Super Admin | Baris `arsip_periodes` dikunci `FOR UPDATE` saat mengubah status; UNIQUE `periode_pendaftaran_id` | FR-65 · BR-58, BR-64, BR-69 |
-| `UnduhArsipPeriode` | Verifikasi SHA-256 lalu kirim file; jika tidak cocok batalkan, catat `arsip_checksum_tidak_cocok`, dan peringatkan Super Admin; catat `unduh_arsip_periode` | Baca saja | FR-66 · BR-58, BR-69 · NFR-49 |
+| `UnduhArsipPeriode` | Verifikasi SHA-256 lalu kirim file; jika tidak cocok batalkan, catat `unduh_arsip` dengan `hasil = gagal`, dan peringatkan Super Admin; unduhan berhasil dicatat `unduh_arsip` | Baca saja | FR-66 · BR-58, BR-69 · NFR-49 |
 | `PendaftaranPolicy` | `viewAny`: semua *role* admin; `view`: tolak jika Draf dan pengguna bukan pemilik; `export`: hanya Admin SILAU dan Super Admin | — | FR-07, FR-63, FR-64 · BR-04, BR-64, BR-67 |
 | `ArsipPeriodePolicy` | `viewAny` dan `download`: Admin SILAU dan Super Admin; `retry`: hanya Super Admin dan hanya untuk arsip berstatus Gagal; tidak ada `update`/`delete` | — | FR-65, FR-66 · BR-04, BR-69 |
 | `KodeUnikGenerator` | Kode acak 001–999 yang unik di antara tagihan terbuka bernominal dasar sama | Dijamin UNIQUE `kunci_kode_unik`, coba ulang saat bentrok | BR-29 |
@@ -709,6 +695,27 @@ classDiagram
  
 ---
  
+### 3.x Pemetaan ke Kode (hasil implementasi P01–P12, 30-11-2026)
+
+Nama kelas boleh berbeda dari usulan selama perilakunya sama (A-46). Kelas yang benar-benar ada di `app/`:
+
+| Lapisan | Kelas di kode | Catatan selisih dari diagram |
+|---|---|---|
+| `Actions/Pendaftaran` | `PilihPeminatan`, `SimpanDraf`, `UnggahDokumen`, `HapusDokumen`, `AjukanFormulir`, `VerifikasiDokumen`, `SelesaikanVerifikasi`, `BatalkanKedaluwarsa` | `TempatkanKuota` & `PromosikanDaftarTunggu` tidak dibuat (K-42); `HapusDokumen` mengosongkan slot Draf (A-84) |
+| `Actions/Tagihan` | `TerbitkanTagihan`, `UnggahBukti`, `VerifikasiPembayaran`, `TerbitkanNpd`, `KoreksiLunas`, `TetapkanJatuhTempo`, `KelolaRekening`, `SimpanVersiTarif` | `TerbitkanTagihan::semester()` menerima periode akademik tujuan (rollover) |
+| `Actions/Kuota` | `AturKuota`, `BatalkanPeminatan` | Evaluasi kuota memakai `KuotaQuery` (tanpa kelas `EvaluasiKuotaMinimum`, A-96) |
+| `Actions/Refund` | `HitungRefund`, `ProsesRefund` (`isiRekening`, `cocokkan`, `selesai`) | `isiRekening` ditambahkan untuk FR-43 |
+| `Actions/Periode` | `KelolaPeriode`, `BukaPeriode`, `TutupPeriode` | — |
+| `Actions/Rollover` | `PratinjauRollover`, `JalankanRollover` | Dijalankan *job* `Jobs/JalankanRollover` (K-35) |
+| `Actions/Arsip` | `EksporDataPendaftaran`, `BuatArsipPeriode` | `UnduhArsipPeriode` berada di `ArsipPeriodeController::unduh`; `BersihkanEkspor` = perintah `ekspor:bersihkan` |
+| `Actions/Akun` | `BuatAkunPeserta`, `PeriksaKredensial`, `CekKodeDuaFaktor`, `MasukMobile`, `KelolaAkunAdmin`, `ResetPasswordPengguna`, `AturanPassword` | — |
+| `Actions/Master`, `Actions/Cms`, `Actions/Pengaturan` | `KelolaTrack`, `KelolaPeminatan`, `KelolaKontenCms`, `UbahPengaturan`, `KelolaKriteria` | — |
+| `Services` | `AuditLogger`, `NikHasher`, `CekVersiData`, `KodeUnikGenerator`, `NomorPendaftaranGenerator`, `Penghitung`, `TarifResolver`, `Pengaturan`, `Notifier`, `KunciLogin`, `CabutAkses` | `NpdGenerator` digabung ke `TerbitkanNpd` + `Penghitung` |
+| `Queries` | `KatalogQuery`, `AntreanVerifikasiQuery`, `AntreanPembayaranQuery`, `RekapKeuanganQuery`, `KuotaQuery`, `DataPendaftaranQuery`, `AkunAdminQuery` | `DataPendaftaranQuery` membaca VIEW lewat `mysql_report` |
+| `Jobs` | `JalankanRollover`, `BuatArsipPeriode` (3 percobaan, A-61), `EksporLaporan` | — |
+| `Events` / `Listeners` | `FormulirDiajukan` → `TerbitkanTagihanFormulir`; `PeriodeDitutup` → `BuatArsipSaatPeriodeDitutup`; `PeminatanDibatalkan` | `PeriodeDitutup` tidak lagi membuat refund Tidak Tertampung (K-42, T-30) |
+| `Console/Commands` | `pendaftaran:batalkan-kedaluwarsa`, `periode:buka`, `periode:tutup`, `tagihan:cek-tanpa-jatuh-tempo`, `tagihan:kirim-pengingat`, `rollover:peringatan`, `ekspor:bersihkan`, `arsip:periksa-integritas`, `audit:verifikasi-hash` | Jadwal di `routes/console.php` |
+
 ## 4. Status Asumsi
  
 | # | Asumsi | Bagian | Status |
@@ -721,4 +728,4 @@ classDiagram
 | A-58 | `PendaftaranPolicy.export()` hanya mengizinkan Admin SILAU dan Super Admin. | §3 | Disetujui (K-37) |
 | A-59 | `BersihkanEkspor` menghapus file ekspor berumur > 24 jam. | §3 | Disetujui (K-38) |
 | A-60 | `ArsipPeriode` permanen, dibuat `BuatArsipPeriode`, diunduh hanya oleh Admin SILAU dan Super Admin. | §1, §3 | Disetujui (K-38) |
-| A-61 | `[ASUMSI]` `ArsipPeriode.format` hanya `xlsx`. | §1 | Menunggu konfirmasi |
+| A-61 | `ArsipPeriode.format` hanya `xlsx`. | §1 | Disetujui (30-11-2026) |

@@ -3,6 +3,8 @@
 File: `Microcredential - Website (Copy)` (tim Education), halaman **Page 3** (`1562:1144`). Tanggal review: 21 November 2026.
 Acuan: `srs-fr-br.md`, `user-stories.md`, `daftar-halaman-web.md` (K-39), `keputusan-klarifikasi-scope.md` (K-01 s.d. K-40), `Skills/design-memory.md`.
  
+> **Catatan 30-11-2026:** dokumen ini adalah riwayat review tanggal 21-11-2026. Ketentuan kuota di dalamnya (kuota penuh → Daftar Tunggu, sisa kuota) sudah diganti K-42 (kuota minimum per periode, tanpa Daftar Tunggu); penyesuaian Figma terkait dicatat di K-43.
+
 **Status (21 November 2026):** Tahap 1 (teks), Tahap 2 (rework frame inti), dan Tahap 3 (pustaka komponen + generate seluruh halaman HW-01 s.d. HW-56) **selesai**. Seluruh temuan S-01 s.d. S-33 tertangani di halaman baru **"🖥️ Halaman Web (HW)"** (lihat §4). Frame lama di Page 3 dipertahankan sebagai referensi.
  
 Seluruh **50 frame** dibaca teksnya; 2 frame dicek visual setelah revisi.
