@@ -114,6 +114,8 @@ final class PortalContext
             'Tarif Peminatan' => 'admin.tarif.index',
             'Kuota per Periode' => 'admin.kuota.index',
             'Dasbor Kuota' => 'admin.kuota.dasbor',
+            'Refund' => $admin ? 'admin.refund.index' : 'refund.index',
+            'Evaluasi Kuota' => 'admin.evaluasi-kuota.index',
             'Formulir' => 'pendaftaran.saya',
             'Status' => 'status',
             'Notifikasi' => $admin ? null : 'notifikasi', // STUB-FE(P12): notifikasi admin

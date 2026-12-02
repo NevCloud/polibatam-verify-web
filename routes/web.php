@@ -3,6 +3,7 @@
 use App\Http\Controllers\Web\Akun\ProfilController;
 use App\Http\Controllers\Web\Auth\AktivasiController;
 use App\Http\Controllers\Web\Auth\TantanganDuaFaktorController;
+use App\Http\Controllers\Web\Keuangan\RefundController as KeuanganRefundController;
 use App\Http\Controllers\Web\Keuangan\RekapController;
 use App\Http\Controllers\Web\Keuangan\RekeningController;
 use App\Http\Controllers\Web\Keuangan\VerifikasiPembayaranController;
@@ -10,11 +11,13 @@ use App\Http\Controllers\Web\Peserta\BerkasController;
 use App\Http\Controllers\Web\Peserta\DasborController;
 use App\Http\Controllers\Web\Peserta\NotifikasiController;
 use App\Http\Controllers\Web\Peserta\PendaftaranController;
+use App\Http\Controllers\Web\Peserta\RefundController as PesertaRefundController;
 use App\Http\Controllers\Web\Peserta\TagihanController as PesertaTagihanController;
 use App\Http\Controllers\Web\Publik\PublikController;
 use App\Http\Controllers\Web\Silau\VerifikasiBerkasController;
 use App\Http\Controllers\Web\SuperAdmin\AkunController;
 use App\Http\Controllers\Web\SuperAdmin\CmsController;
+use App\Http\Controllers\Web\SuperAdmin\EvaluasiKuotaController;
 use App\Http\Controllers\Web\SuperAdmin\TagihanController as SuperAdminTagihanController;
 use App\Http\Controllers\Web\Track\KuotaController;
 use App\Http\Controllers\Web\Track\PeminatanController;
@@ -87,6 +90,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/tagihan/{tagihan}/bukti', [PesertaTagihanController::class, 'unggah'])->where('tagihan', '[A-Z0-9-]+')->name('tagihan.unggah');
         Route::get('/tagihan/{tagihan}/bukti/{bukti}', [PesertaTagihanController::class, 'bukti'])->middleware('signed')
             ->where('tagihan', '[A-Z0-9-]+')->whereNumber('bukti')->name('tagihan.bukti');
+
+        // HW-19: refund peserta (FR-43, BR-50)
+        Route::get('/refund', [PesertaRefundController::class, 'index'])->name('refund.index');
+        Route::get('/refund/{refund}', [PesertaRefundController::class, 'show'])->whereNumber('refund')->name('refund.show');
+        Route::post('/refund/{refund}/rekening', [PesertaRefundController::class, 'rekening'])->whereNumber('refund')->name('refund.rekening');
     });
 
     // Portal admin
@@ -118,6 +126,22 @@ Route::middleware('auth')->group(function () {
             Route::post('/rekening', [RekeningController::class, 'store'])->name('rekening.store');
             Route::put('/rekening/{rekening}', [RekeningController::class, 'update'])->whereNumber('rekening')->name('rekening.update');
             Route::put('/rekening/{rekening}/status', [RekeningController::class, 'status'])->whereNumber('rekening')->name('rekening.status');
+
+            // HW-30/31: refund (FR-44, BR-49–51); rekening lengkap hanya lewat POST bertercatat (BR-50)
+            Route::prefix('refund')->name('refund.')->group(function () {
+                Route::get('/', [KeuanganRefundController::class, 'index'])->name('index');
+                Route::get('/{refund}', [KeuanganRefundController::class, 'show'])->whereNumber('refund')->name('show');
+                Route::post('/{refund}/rekening', [KeuanganRefundController::class, 'rekeningLengkap'])->whereNumber('refund')->name('rekening');
+                Route::post('/{refund}/rincian/{item}', [KeuanganRefundController::class, 'cocokkan'])->whereNumber(['refund', 'item'])->name('cocokkan');
+                Route::post('/{refund}/selesai', [KeuanganRefundController::class, 'selesai'])->whereNumber('refund')->name('selesai');
+                Route::get('/{refund}/bukti', [KeuanganRefundController::class, 'bukti'])->middleware('signed')->whereNumber('refund')->name('bukti');
+            });
+        });
+
+        // HW-41: evaluasi kuota & pembatalan peminatan (Super Admin saja; FR-39, FR-40, BR-24)
+        Route::middleware('role:super_admin')->prefix('evaluasi-kuota')->name('evaluasi-kuota.')->group(function () {
+            Route::get('/', [EvaluasiKuotaController::class, 'index'])->name('index');
+            Route::post('/{peminatanPeriode}/batalkan', [EvaluasiKuotaController::class, 'batalkan'])->whereNumber('peminatanPeriode')->name('batalkan');
         });
 
         // HW-42/43: tagihan tanpa jatuh tempo & koreksi (Super Admin; FR-36, FR-57)
