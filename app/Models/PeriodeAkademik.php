@@ -12,6 +12,8 @@ use Illuminate\Support\Carbon;
  * @property string $nama
  * @property Carbon $tanggal_mulai
  * @property Carbon $tanggal_selesai
+ * @property Carbon|null $rollover_dijalankan_pada Terisi = rollover tidak bisa diulang (BR-44)
+ * @property int|null $rollover_dijalankan_oleh
  */
 class PeriodeAkademik extends Model
 {
@@ -23,6 +25,6 @@ class PeriodeAkademik extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['tanggal_mulai' => 'date', 'tanggal_selesai' => 'date'];
+        return ['tanggal_mulai' => 'date', 'tanggal_selesai' => 'date', 'rollover_dijalankan_pada' => 'datetime'];
     }
 }

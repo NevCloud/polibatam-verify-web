@@ -85,19 +85,22 @@ Alur end-to-end:
 ```
 app/
 ├── Actions/
-│   ├── Pendaftaran/     # SimpanDraf, AjukanFormulir, VerifikasiDokumen, ...
-│   ├── Tagihan/         # TarifResolver, TerbitkanTagihan, VerifikasiPembayaran, TerbitkanNpd, ...
-│   ├── Kuota/           # TempatkanKuota, PromosikanDaftarTunggu, ...
-│   ├── Periode/         # TutupPeriode
-│   ├── Arsip/           # UnduhArsipPeriode, BersihkanEkspor
-│   ├── Refund/
-│   └── Rollover/
-├── Queries/             # KatalogQuery, DataPendaftaranQuery, RekapQuery
-├── Services/            # KodeUnikGenerator, NpdGenerator, TarifResolver, AuditLogger, NikHasher
+│   ├── Akun/            # PeriksaKredensial, CekKodeDuaFaktor, MasukMobile, KelolaAkunAdmin, ...
+│   ├── Pendaftaran/     # PilihPeminatan, SimpanDraf, AjukanFormulir, VerifikasiDokumen, SelesaikanVerifikasi, BatalkanKedaluwarsa
+│   ├── Tagihan/         # TerbitkanTagihan, UnggahBukti, VerifikasiPembayaran, TerbitkanNpd, KoreksiLunas, KelolaRekening, ...
+│   ├── Kuota/           # AturKuota, BatalkanPeminatan (tanpa kuota maksimum, K-42)
+│   ├── Periode/         # KelolaPeriode, BukaPeriode, TutupPeriode
+│   ├── Arsip/           # EksporDataPendaftaran, BuatArsipPeriode
+│   ├── Refund/          # HitungRefund, ProsesRefund
+│   ├── Rollover/        # PratinjauRollover, JalankanRollover
+│   ├── Master/, Cms/    # KelolaTrack, KelolaPeminatan, KelolaKontenCms
+│   └── Pengaturan/      # UbahPengaturan, KelolaKriteria
+├── Queries/             # KatalogQuery, AntreanVerifikasiQuery, AntreanPembayaranQuery, DataPendaftaranQuery, KuotaQuery, RekapKeuanganQuery
+├── Services/            # AuditLogger, NikHasher, KodeUnikGenerator, NomorPendaftaranGenerator, Penghitung, TarifResolver, Pengaturan, Notifier, CekVersiData
 ├── States/              # state machine per entitas
 ├── Models/
-├── Policies/            # TagihanPolicy, PendaftaranPolicy, ArsipPeriodePolicy, ...
-├── Jobs/                # KirimNotifikasi, EksporLaporan, BuatArsipPeriode, JalankanRollover
+├── Policies/            # PendaftaranPolicy
+├── Jobs/                # EksporLaporan, BuatArsipPeriode, JalankanRollover
 ├── Console/Commands/
 ├── Http/
 │   ├── Controllers/
@@ -116,7 +119,8 @@ app/
 - **Waktu**: Simpan UTC, tampilkan WIB
 - **NIK & nomor rekening**: `encrypted` cast (AES-256) + `nik_hash` (HMAC-SHA256 key terpisah)
 - **Nomor pendaftaran**: format `PV-{TAHUN}-{6 digit}`, penghitung dikunci `FOR UPDATE`
-- **Kuota**: `DB::transaction + lockForUpdate()` pada baris kuota peminatan
+- **Kuota**: tidak ada kuota maksimum/Daftar Tunggu (K-42); kuota minimum dievaluasi saat periode ditutup terhadap NPD Terbit, pembatalan peminatan diputuskan Super Admin
+- **Penghitung** (nomor pendaftaran, NPD, kode referensi): `DB::transaction + lockForUpdate()` pada baris `pengaturans` + UNIQUE sebagai pengaman terakhir
 - **Optimistic locking**: field `updated_at TIMESTAMP(6)` + cek status di `UPDATE` → jawab `409` jika konflik
 - **Draf tidak visible admin**: Policy + scope `untukAdmin()` + VIEW `v_data_pendaftaran`
 - **Audit log**: append-only + hash chain, akun `pv_app` hanya INSERT & SELECT
@@ -129,7 +133,7 @@ app/
 
 | Akun MySQL | Koneksi Laravel | Fungsi |
 |---|---|---|
-| `pv_app` | `mysql` (default) | Web, API, queue, scheduler. Tanpa DDL, tanpa DELETE tabel domain |
+| `pv_app` | `mysql` (default) | Web, API, queue, scheduler. Tanpa DDL, tanpa DELETE tabel domain (kecuali `tracks`, `peminatans`, `peminatan_periodes` yang belum dipakai, A-93) |
 | `pv_report` | `mysql_report` | SELECT-only pada VIEW untuk dasbor & ekspor |
 | `pv_migrator` | `mysql_migrator` | Migration saja, dikunci di luar deploy |
 | `pv_backup` | — | mysqldump terjadwal |
@@ -159,7 +163,7 @@ Env tambahan: `NIK_HMAC_KEY`, `DB_MIGRATOR_USERNAME/PASSWORD`, `DB_REPORT_USERNA
 - `GET /verifikasi-berkas` — antrean (tanpa Draf)
 - `GET /verifikasi-berkas/{id}` — detail + checklist dokumen
 - `PUT /verifikasi-berkas/{id}/dokumen/{dok_id}` — keputusan per dokumen
-- `POST /verifikasi-berkas/{id}/selesai` → Perlu Revisi / Masuk Kuota / Daftar Tunggu
+- `POST /verifikasi-berkas/{id}/selesai` → Perlu Revisi / Masuk Kuota (tanpa kuota maksimum, K-42)
 
 **Admin Keuangan — Verifikasi Pembayaran**
 - `GET /verifikasi-pembayaran` — antrean tagihan
@@ -173,10 +177,14 @@ Env tambahan: `NIK_HMAC_KEY`, `DB_MIGRATOR_USERNAME/PASSWORD`, `DB_REPORT_USERNA
 
 | Perintah | Jadwal | Fungsi |
 |---|---|---|
-| `pendaftaran:batalkan-kedaluwarsa` | Setiap jam | Batalkan Masuk Kuota > 7 hari tanpa pelunasan |
-| `periode:tutup` | Setiap 15 menit | Tutup periode, Daftar Tunggu → Tidak Tertampung, Draf → Dibatalkan |
-| `tagihan:kirim-pengingat` | Harian 07.00 WIB | Pengingat H-7 & H-1 |
-| `ekspor:bersihkan` | Setiap jam | Hapus file ekspor > 24 jam |
+| `pendaftaran:batalkan-kedaluwarsa` | Setiap jam | Batalkan Masuk Kuota > `batas_pelunasan_formulir_hari` (7) tanpa pelunasan |
+| `periode:buka` | Setiap 15 menit | Buka periode Dijadwalkan yang tanggal mulainya tercapai |
+| `periode:tutup` | Setiap 15 menit | Tutup periode, Draf → Dibatalkan, lalu arsip periode dibuat (job) |
+| `tagihan:kirim-pengingat` | Harian 07.00 WIB | Pengingat H-7 & H-1 (`pengingat_tagihan_hari`) |
+| `tagihan:cek-tanpa-jatuh-tempo` | Harian 07.00 WIB | Peringatan Super Admin: tagihan semester tanpa jatuh tempo |
+| `rollover:peringatan` | Harian 08.00 WIB | Peringatan rollover belum dijalankan sejak H-14 |
+| `ekspor:bersihkan` | Setiap jam | Hapus file ekspor > `masa_berlaku_ekspor_jam` (24) |
+| `arsip:periksa-integritas` | Tanggal 1, 03.00 WIB | Cek SHA-256 semua arsip periode |
 | `audit:verifikasi-hash` | Harian 02.00 WIB | Cek hash chain audit log |
 
 ---

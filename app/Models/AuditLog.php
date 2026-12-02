@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
@@ -15,7 +16,15 @@ use Illuminate\Support\Carbon;
  * @property string $hasil
  * @property string|null $alasan
  * @property string|null $ip_address
+ * @property string|null $role
+ * @property string $kanal
+ * @property string $entitas_type
+ * @property int|null $entitas_id
+ * @property array<string, mixed>|null $nilai_sebelum
+ * @property array<string, mixed>|null $nilai_sesudah
+ * @property string $hash
  * @property Carbon $created_at
+ * @property-read User|null $user
  */
 class AuditLog extends Model
 {
@@ -33,5 +42,11 @@ class AuditLog extends Model
             'nilai_sebelum' => 'array',
             'nilai_sesudah' => 'array',
         ];
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 }

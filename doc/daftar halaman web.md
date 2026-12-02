@@ -40,7 +40,7 @@ Disusun berdasarkan *FR & BR* (FR-01 s.d. FR-68), *Use Case* (UC-01 s.d. UC-34),
 | ID | Halaman | Rute | Isi utama | FR / UC | Prioritas |
 |---|---|---|---|---|---|
 | HW-01 | Beranda (*landing page*) | `/` | Hero, jadwal periode, pengumuman, alur pendaftaran, ringkasan track, kontak bantuan (konten dari CMS); tarif & kuota dari data master | FR-08, FR-10 · UC-01, UC-27 | Must |
-| HW-02 | Katalog peminatan | `/katalog` | Daftar peminatan aktif per track: durasi, tarif formulir, tarif per semester, sisa kuota, label "Kuota Penuh – Daftar Tunggu"; jadwal periode berikutnya bila pendaftaran tutup | FR-08, FR-09 · UC-01 | Must |
+| HW-02 | Katalog peminatan | `/katalog` | Daftar peminatan aktif per track: durasi, tarif formulir, tarif per semester (tanpa informasi kuota, BR-75); jadwal periode berikutnya bila pendaftaran tutup | FR-08, FR-09 · UC-01 | Must |
 | HW-03 | Detail peminatan | `/katalog/{kode}` | Rincian peminatan, tarif semester 1..D, persyaratan berkas, tombol Daftar | FR-08 · UC-01 | Must |
 | HW-04 | Kebijakan privasi | `/kebijakan-privasi` | Teks kebijakan privasi (UU PDP) yang disetujui saat registrasi | NFR-11 | Must |
  
@@ -61,8 +61,8 @@ Disusun berdasarkan *FR & BR* (FR-01 s.d. FR-68), *Use Case* (UC-01 s.d. UC-34),
  
 | ID | Halaman | Rute | Isi utama | FR / UC | Prioritas |
 |---|---|---|---|---|---|
-| HW-13 | Dasbor peserta | `/dasbor` | *Progress tracker* 5 tahap (FR-15), nomor pendaftaran, status khusus (Daftar Tunggu + nomor urut, Tidak Tertampung, Dibatalkan), NPD & status semester bagi Peserta Didik, tagihan terdekat, notifikasi terbaru, pengingat Draf sebelum periode ditutup, tombol **Unduh kartu pendaftar** (setelah Diajukan, K-40) | FR-15, FR-53, FR-68 · UC-08 | Must |
-| HW-14 | Pilih peminatan | `/pendaftaran/baru` | Pilih track & peminatan, info kuota penuh/Daftar Tunggu; saat disimpan, Draf dan nomor pendaftaran dibuat lalu pengguna diarahkan ke HW-15 | FR-11 · UC-05 | Must |
+| HW-13 | Dasbor peserta | `/dasbor` | *Progress tracker* 5 tahap (FR-15), nomor pendaftaran, status khusus (Dibatalkan, refund terbaru), NPD & status semester bagi Peserta Didik, tagihan terdekat, notifikasi terbaru, pengingat Draf sebelum periode ditutup, tombol **Unduh kartu pendaftar** (setelah Diajukan, K-40) | FR-15, FR-53, FR-68 · UC-08 | Must |
+| HW-14 | Pilih peminatan | `/pendaftaran/baru` | Pilih track & peminatan (tanpa informasi kuota, BR-75); saat disimpan, Draf dan nomor pendaftaran dibuat lalu pengguna diarahkan ke HW-15 | FR-11 · UC-05 | Must |
 | HW-15 | Formulir pendaftaran (satu halaman, tab) | `/pendaftaran/{nomor}` | Satu halaman dengan 3 tab (K-39), lihat rincian di bawah tabel | FR-11–14 · UC-05, UC-06 | Must |
 | HW-16 | Detail berkas & revisi | `/pendaftaran/{nomor}/berkas` | Status per dokumen, alasan penolakan, unggah ulang hanya dokumen Ditolak, riwayat versi | FR-16, FR-17 · UC-07 | Must |
 | HW-17 | Daftar tagihan | `/tagihan` | Tabel tagihan (jenis, kode referensi, nominal + kode unik, jatuh tempo / "Menunggu penetapan", status, tanggal lunas) | FR-37 · UC-09 | Must |
@@ -98,7 +98,7 @@ Perilaku halaman:
 | ID | Halaman | Rute | Isi utama | FR / UC | Akses | Prioritas |
 |---|---|---|---|---|---|---|
 | HW-25 | Antrean verifikasi berkas | `/admin/verifikasi-berkas` | Pendaftaran Diajukan, urut pengajuan terlama, filter, NIK tersamar, tanpa aksi massal | FR-18 · UC-12 | SIL, SA | Must |
-| HW-26 | Detail verifikasi berkas | `/admin/verifikasi-berkas/{nomor}` | *Document viewer*, *checklist* per jenis dokumen, Valid/Ditolak + alasan, sisa kuota, tombol Selesaikan; dialog konflik 409 | FR-19–22, FR-61 · UC-12 | SIL, SA | Must |
+| HW-26 | Detail verifikasi berkas | `/admin/verifikasi-berkas/{nomor}` | *Document viewer*, *checklist* per jenis dokumen, Valid/Ditolak + alasan, kuota minimum & NPD Terbit (info admin), tombol Selesaikan; dialog konflik 409 | FR-19–22, FR-61 · UC-12 | SIL, SA | Must |
 | HW-27 | Arsip Periode | `/admin/arsip-periode` | Daftar arsip (periode, status, jumlah baris, ukuran, waktu dibuat), unduh, "Coba buat ulang" (SA, arsip Gagal); tanpa ubah/hapus | FR-65, FR-66 · UC-34 | SIL, SA | Should |
  
 ## F. Admin Keuangan
@@ -120,7 +120,7 @@ Perilaku halaman:
 | HW-34 | Peminatan | `/admin/peminatan` | Daftar + formulir (kode, nama, track, durasi, status), nonaktifkan; hapus hanya jika belum dipakai | FR-46 · UC-16 | TRK, SA | Must |
 | HW-35 | Tarif peminatan | `/admin/peminatan/{kode}/tarif` | Tarif berlaku (formulir & semester 1..D), formulir versi baru + tanggal efektif, riwayat versi (pengubah, waktu) | FR-47 · UC-17 | TRK, SA (KEU baca) | Must |
 | HW-36 | Kuota per periode | `/admin/kuota` | Pilih periode → tabel peminatan dengan kuota min/maks, slot terpakai; tambah kuota maks + alasan; ubah kuota min saat berjalan hanya SA | FR-48 · UC-18 | TRK, SA (SIL baca) | Must |
-| HW-37 | Dasbor kuota | `/admin/kuota/dasbor` | Per peminatan: Masuk Kuota, NPD Terbit, Daftar Tunggu, min/maks, persentase, penanda peringatan H-7 | FR-49 · UC-19 | TRK, SA, SIL | Should |
+| HW-37 | Dasbor kuota | `/admin/kuota/dasbor` | Per peminatan: Diajukan, Masuk Kuota, NPD Terbit, kuota minimum, persentase, penanda (Tercapai / Peringatan H-7 / Di bawah minimum / Berjalan) | FR-49 · UC-19 | TRK, SA, SIL | Should |
  
 ## H. Super Admin
  

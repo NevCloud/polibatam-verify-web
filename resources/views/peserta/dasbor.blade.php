@@ -12,6 +12,12 @@
     @if (session('info'))
         <x-pv.alert nada="info" :judul="session('info')" class="mb-5" />
     @endif
+    @if ($refund ?? null)
+        <x-pv.alert :nada="str_replace('neutral', 'info', \App\Support\Ui\StatusBadge::nada($refund['status']))" :judul="'Refund '.$refund['kode'].' · '.$refund['status']" class="mb-5">
+            {{ $refund['nominal'] }} · diperbarui {{ $refund['tanggal'] }}.
+            <a href="{{ $refund['href'] }}" class="font-bold text-link hover:underline">{{ $refund['status'] === 'Menunggu Data Rekening' ? 'Lengkapi data rekening' : 'Lihat refund' }}</a>
+        </x-pv.alert>
+    @endif
 
     @if (! $pendaftaran)
         <div class="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">

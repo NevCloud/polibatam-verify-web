@@ -76,7 +76,7 @@ class UmumController extends ApiController
         $silau = self::admin($request)->hasRole('admin_silau');
         if ($silau) {
             $versi = DokumenVersi::with('dokumen.pendaftaran')->findOrFail($id);
-            abort_if($versi->dokumen->pendaftaran->adalahDraf(), 404); // BR-64
+            abort_if($versi->dokumen->pendaftaran->tersembunyiDariAdmin(), 404); // BR-64
         } else {
             BuktiPembayaran::findOrFail($id);
         }

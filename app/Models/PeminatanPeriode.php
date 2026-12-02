@@ -14,7 +14,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $periode_pendaftaran_id
  * @property int $peminatan_id
  * @property int $kuota_min
- * @property string $status
+ * @property string $status berjalan / dibatalkan
+ * @property string|null $dasar_pembatalan kuota_minimum / kesepakatan (BR-24)
+ * @property string|null $alasan_pembatalan
  * @property-read PeriodePendaftaran $periode
  * @property-read Peminatan $peminatan
  */
@@ -24,6 +26,12 @@ class PeminatanPeriode extends Model
 
     /** @var list<string> */
     protected $guarded = ['id'];
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return ['kuota_min' => 'integer'];
+    }
 
     /** @return BelongsTo<PeriodePendaftaran, $this> */
     public function periode(): BelongsTo

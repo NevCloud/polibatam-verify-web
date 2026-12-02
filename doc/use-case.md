@@ -56,10 +56,11 @@ Disusun berdasarkan *User Stories* (US-01 s.d. US-32), *FR & BR* (FR-01 s.d. FR-
 | UC-28 | Membatalkan pendaftaran kedaluwarsa | Penjadwal Sistem | — | US-11 | Must |
 | UC-29 | Menutup periode pendaftaran | Penjadwal Sistem | — | US-04, US-11, US-32 | Must |
 | UC-30 | Mengirim pengingat & peringatan | Penjadwal Sistem | — | US-15, US-26 | Must |
-| UC-31 | Mempromosikan Daftar Tunggu | Sistem (*included*) | — | US-11 | Must |
+| UC-31 | *(Dihapus, K-42)* Mempromosikan Daftar Tunggu | — | — | — | — |
 | UC-32 | Menerbitkan NPD & tagihan Semester 1 | Sistem (*included*) | — | US-12, US-14 | Must |
 | UC-33 | Melihat & mengekspor data pendaftaran | Admin (lihat); Admin SILAU, Super Admin (ekspor) | Web | US-31 | Should |
 | UC-34 | Mengunduh arsip periode | Admin SILAU, Super Admin | Web | US-32 | Should |
+| UC-35 | Mengelola rekening institusi | Admin Keuangan, Super Admin | Web | US-33 | Must |
  
 ---
  
@@ -71,13 +72,11 @@ Disusun berdasarkan *User Stories* (US-01 s.d. US-32), *FR & BR* (FR-01 s.d. FR-
 | UC-02 → Verifikasi email | `<<include>>` | Bagian dari registrasi (BR-02) |
 | UC-03 ← Verifikasi 2FA | `<<extend>>` | Wajib untuk seluruh aktor Admin (NFR-09, K-33) |
 | UC-07 → UC-06 | `<<extend>>` | Revisi memakai alur unggah, terbatas pada dokumen Ditolak |
-| UC-12 → UC-31 | `<<include>>` | Setelah berkas valid, sistem menempatkan kuota / Daftar Tunggu |
-| UC-18 → UC-31 | `<<include>>` | Penambahan kuota maksimum memicu promosi Daftar Tunggu |
-| UC-28 → UC-31 | `<<include>>` | Slot yang dilepas memicu promosi Daftar Tunggu |
+| *(Dihapus, K-42)* UC-12/UC-18/UC-28 → UC-31 | — | Tidak ada kuota maksimum, penempatan slot, maupun promosi Daftar Tunggu |
 | UC-13 → UC-32 | `<<include>>` | Tagihan formulir Lunas memicu penerbitan NPD |
 | UC-21 → penerbitan tagihan semester | `<<include>>` | Peserta yang naik semester menerima tagihan baru |
 | UC-22 → pembuatan refund | `<<include>>` | Pembatalan peminatan membuat refund |
-| UC-29 → pembuatan refund | `<<include>>` | Tidak Tertampung yang sudah membayar mendapat refund |
+| UC-22 → pembuatan refund | `<<include>>` | Pendaftar yang sudah membayar pada peminatan yang dibatalkan mendapat refund (Tidak Tertampung ditiadakan, K-42) |
 | UC-29 → pembatalan Draf | Bagian alur | Draf pada periode yang ditutup menjadi Dibatalkan (BR-65) |
 | UC-29 → Membuat arsip periode | `<<include>>` | Salinan beku dibuat setelah penutupan selesai (BR-69) |
 | UC-33 ← Ekspor data pendaftaran | `<<extend>>` | Hanya Admin SILAU dan Super Admin (BR-67) |
@@ -146,11 +145,11 @@ rectangle "Polibatam Verify" {
   usecase "UC-29 Menutup periode" as UC29
   usecase "Membuat arsip periode" as AP
   usecase "UC-30 Mengirim pengingat" as UC30
-  usecase "UC-31 Promosi Daftar Tunggu" as UC31
   usecase "UC-32 Menerbitkan NPD" as UC32
   usecase "UC-33 Melihat data pendaftaran" as UC33
   usecase "Ekspor data pendaftaran" as EX
   usecase "UC-34 Mengunduh arsip periode" as UC34
+  usecase "UC-35 Mengelola rekening institusi" as UC35
 }
  
 PG --> UC01
@@ -171,6 +170,7 @@ AS --> UC34
 AK --> UC13
 AK --> UC14
 AK --> UC15
+AK --> UC35
 AT --> UC16
 AT --> UC17
 AT --> UC18
@@ -186,6 +186,7 @@ SA --> UC26
 SA --> UC27
 SA --> EX
 SA --> UC34
+SA --> UC35
 JS --> UC28
 JS --> UC29
 JS --> UC30
@@ -194,9 +195,6 @@ UC02 ..> VE : <<include>>
 V2 ..> UC03 : <<extend>>
 UC05 ..> UC06 : <<include>>
 UC07 ..> UC06 : <<extend>>
-UC12 ..> UC31 : <<include>>
-UC18 ..> UC31 : <<include>>
-UC28 ..> UC31 : <<include>>
 UC13 ..> UC32 : <<include>>
 UC29 ..> AP : <<include>>
 EX ..> UC33 : <<extend>>
@@ -262,7 +260,7 @@ Format setiap skenario: aktor, tujuan, prasyarat, pemicu, alur utama, alur alter
 | Aspek | Keterangan |
 |---|---|
 | Aktor | Pengunjung |
-| Tujuan | Mengetahui peminatan, tarif, durasi, dan sisa kuota sebelum mendaftar |
+| Tujuan | Mengetahui peminatan, tarif, dan durasi sebelum mendaftar (tanpa informasi kuota, BR-75) |
 | Prasyarat | — |
 | Pascakondisi | Pengunjung melihat informasi terbaru |
 | Rujukan | US-01 · FR-08, FR-09 · BR-07, BR-17, BR-27, BR-55 |
@@ -270,11 +268,11 @@ Format setiap skenario: aktor, tujuan, prasyarat, pemicu, alur utama, alur alter
 **Alur utama**
 1. Pengunjung membuka halaman katalog.
 2. Sistem mengambil periode pendaftaran yang sedang dibuka.
-3. Sistem menampilkan peminatan aktif per track: durasi semester, tarif formulir, tarif per semester (versi yang berlaku), dan sisa kuota.
+3. Sistem menampilkan peminatan aktif per track: durasi semester, tarif formulir, dan tarif per semester (versi yang berlaku). Informasi kuota tidak ditampilkan (BR-75).
 4. Pengunjung memilih peminatan untuk melihat rinciannya.
 **Alur alternatif / eksepsi**
 - **A1 (langkah 2):** Tidak ada periode yang dibuka → sistem menampilkan jadwal periode berikutnya (jika ada) dan menonaktifkan tombol daftar.
-- **A2 (langkah 3):** Kuota maksimum peminatan sudah penuh → peminatan diberi label "Kuota Penuh – Daftar Tunggu", tombol daftar tetap aktif (BR-17).
+- **A2 (langkah 3):** *(Dihapus, K-42)* Tidak ada kuota maksimum; tombol daftar aktif selama periode dibuka.
 ### UC-02 — Registrasi Akun
 | Aspek | Keterangan |
 |---|---|
@@ -354,7 +352,7 @@ Format setiap skenario: aktor, tujuan, prasyarat, pemicu, alur utama, alur alter
 8. Sistem menerbitkan tagihan formulir: kode referensi, nominal = tarif formulir peminatan + kode unik acak.
 9. Sistem mengirim notifikasi berisi instruksi pembayaran.
 **Alur alternatif / eksepsi**
-- **A1 (langkah 1):** Kuota peminatan penuh → sistem tetap menerima dan menginformasikan bahwa pendaftaran akan masuk Daftar Tunggu setelah berkas valid.
+- **A1 (langkah 1):** *(Dihapus, K-42)* Tidak ada kuota maksimum.
 - **A2 (antara langkah 3 dan 5):** Periode ditutup sebelum formulir diajukan → Draf otomatis Dibatalkan oleh UC-29 dan formulir terkunci (BR-65).
 - **E1 (langkah 6):** Ada *field*/dokumen wajib kosong → pengajuan ditolak, bagian yang belum lengkap ditandai.
 - **E2 (prasyarat):** Sudah ada pendaftaran aktif di periode yang sama → pembuatan pendaftaran baru ditolak.
@@ -397,17 +395,18 @@ Format setiap skenario: aktor, tujuan, prasyarat, pemicu, alur utama, alur alter
 |---|---|
 | Aktor | Calon Peserta / Peserta Didik |
 | Prasyarat | Login |
-| Rujukan | US-07 · FR-15, FR-53 · BR-17, BR-18, BR-22, BR-56, BR-65 |
+| Rujukan | US-07 · FR-15, FR-53, FR-68 · BR-17, BR-56, BR-65, BR-73 |
  
 **Alur utama**
 1. Pengguna membuka dasbor.
-2. Sistem menampilkan *progress tracker*: Formulir Diajukan → Verifikasi Berkas → Masuk Kuota / Daftar Tunggu (dengan nomor urut) → Verifikasi Pembayaran Formulir → NPD Terbit.
+2. Sistem menampilkan *progress tracker*: Formulir Diajukan → Verifikasi Berkas → Masuk Kuota → Verifikasi Pembayaran Formulir → NPD Terbit.
 3. Sistem menampilkan daftar notifikasi *in-app*.
 4. Pengguna membuka notifikasi; sistem menandainya sudah dibaca.
 **Alur alternatif / eksepsi**
-- **A1 (langkah 2):** Status Tidak Tertampung atau Dibatalkan → sistem menampilkan penjelasan dan instruksi refund (jika ada).
+- **A1 (langkah 2):** Status Dibatalkan → sistem menampilkan penjelasan dan instruksi refund (jika ada).
 - **A2 (langkah 2):** Pengguna sudah Peserta Didik → sistem menampilkan NPD dan status semester (Belum Aktif / Aktif / Tertahan / Selesai Masa Program).
 - **A3 (langkah 2):** Status masih Draf → tahap pertama disorot sebagai tahap berjalan, disertai tanggal penutupan periode dan pengingat bahwa Draf akan dibatalkan bila tidak diajukan (BR-65).
+- **A4 (langkah 2):** Formulir sudah Diajukan → pengguna dapat mengunduh **kartu pendaftar** (PDF dibangkitkan saat diunduh: nomor pendaftaran, nama, track, peminatan, periode, waktu pengajuan, status terkini; tanpa NIK dan QR, BR-73, A-63). Selama Draf, kartu tidak tersedia.
 ### UC-09 — Melihat Tagihan
 | Aspek | Keterangan |
 |---|---|
@@ -428,18 +427,20 @@ Format setiap skenario: aktor, tujuan, prasyarat, pemicu, alur utama, alur alter
 | Aktor | Calon Peserta, Peserta Didik |
 | Prasyarat | Tagihan berstatus **Belum Bayar** atau **Ditolak** |
 | Pascakondisi | Tagihan berstatus **Menunggu Verifikasi**; unggahan dikunci |
-| Rujukan | US-06 · FR-29, FR-30 · BR-36, BR-37 |
+| Rujukan | US-06 · FR-29, FR-30 · BR-36, BR-37, BR-71, BR-72 |
  
 **Alur utama**
 1. Pengguna mentransfer sesuai nominal total tagihan (di luar sistem).
-2. Pengguna memilih tagihan dan mengunggah bukti transfer.
-3. Sistem memvalidasi format dan ukuran file, lalu menghitung *hash* file.
+2. Pengguna memilih tagihan (instruksi transfer memakai *snapshot* rekening tujuan saat tagihan terbit, BR-71), mengunggah bukti transfer, dan mengisi data pengiriman: tanggal transfer, nominal yang ditransfer, bank pengirim, nama pemilik rekening pengirim (BR-72).
+3. Sistem memvalidasi format dan ukuran file (magic bytes) serta data pengiriman, lalu menghitung *hash* file.
 4. Sistem memastikan *hash* belum pernah tercatat.
 5. Sistem menyimpan bukti, menautkannya ke tagihan, dan mengubah status tagihan menjadi Menunggu Verifikasi.
 6. Tagihan muncul di antrean Admin Keuangan (web dan mobile).
 **Alur alternatif / eksepsi**
 - **E1 (langkah 4):** *Hash* sudah pernah dipakai → unggahan ditolak dengan pesan "Bukti sudah pernah digunakan".
 - **E2 (prasyarat):** Tagihan berstatus Menunggu Verifikasi atau Lunas → tombol unggah tidak tersedia.
+- **A1 (langkah 2):** Nominal yang diisi berbeda dari nominal tagihan → sistem hanya menampilkan peringatan; bukti tetap terkirim (BR-72).
+- **E3 (langkah 2):** Data pengiriman wajib kosong atau tanggal transfer melebihi hari ini → ditolak dengan pesan per isian.
 ### UC-11 — Mengisi Data Rekening Refund
 | Aspek | Keterangan |
 |---|---|
@@ -463,24 +464,25 @@ Format setiap skenario: aktor, tujuan, prasyarat, pemicu, alur utama, alur alter
 | Aktor | Admin SILAU (Super Admin juga dapat) |
 | Kanal | Web dan aplikasi mobile |
 | Prasyarat | Login (2FA); ada pendaftaran berstatus Diajukan |
-| Pascakondisi | Pendaftaran berstatus Perlu Revisi, Masuk Kuota, atau Daftar Tunggu; keputusan tercatat di *audit log* |
+| Pascakondisi | Pendaftaran berstatus Perlu Revisi atau Masuk Kuota; keputusan tercatat di *audit log* |
 | Rujukan | US-09, US-10, US-11, US-30 · FR-18–FR-22, FR-60, FR-61 · BR-13, BR-16, BR-17, BR-61, BR-64, BR-66 · NFR-27 · K-29, K-37 |
  
 **Alur utama**
 1. Admin SILAU membuka antrean verifikasi berkas (urut dari pengajuan terlama, dapat difilter). Draf tidak pernah tampil (BR-64).
 2. Admin memilih satu pendaftaran.
-3. Sistem menampilkan data pendaftar, dokumen dalam *document viewer* (tautan bertanda tangan ≤ 15 menit), *checklist* per jenis dokumen, dan sisa kuota peminatan.
+3. Sistem menampilkan data pendaftar, dokumen dalam *document viewer* (tautan bertanda tangan ≤ 15 menit), *checklist* per jenis dokumen, serta kuota minimum dan jumlah NPD Terbit peminatan (informasi admin, BR-75).
 4. Admin mengisi *checklist* dan memberi keputusan Valid atau Ditolak per dokumen.
 5. Admin menyelesaikan verifikasi.
 6. Sistem memastikan data belum diputuskan admin lain (*optimistic locking*).
-7. **[Include UC-31]** Jika semua dokumen wajib Valid, sistem mengunci baris kuota dan menempatkan pendaftar: Masuk Kuota (slot tersedia) atau Daftar Tunggu dengan nomor urut (slot penuh).
+7. Jika semua dokumen wajib Valid, status menjadi **Masuk Kuota** tanpa batas jumlah (K-42); bila ada yang Ditolak, status menjadi Perlu Revisi.
 8. Sistem mencatat keputusan (verifikator, waktu, kanal, alasan) ke *audit log* dan mengirim notifikasi ke pendaftar.
 **Alur alternatif / eksepsi**
 - **A1 (langkah 5):** Ada dokumen Ditolak → status menjadi Perlu Revisi, pendaftar menerima alasan per dokumen.
 - **E1 (langkah 4):** Menolak tanpa alasan → keputusan tidak disimpan.
 - **E2 (langkah 6):** Data sudah diverifikasi admin lain → sistem menolak (HTTP 409 di mobile), menampilkan pesan, dan memuat ulang data.
-- **E3 (langkah 7):** Dua pendaftar memperebutkan slot terakhir bersamaan → hanya satu Masuk Kuota, yang lain Daftar Tunggu.
+- **E3 (langkah 7):** *(Dihapus, K-42)* Tidak ada slot yang diperebutkan.
 - **E4 (langkah 1):** Admin memilih beberapa pendaftaran sekaligus → tidak tersedia aksi verifikasi massal; keputusan hanya dari halaman detail satu per satu (BR-66).
+- **A3 (langkah 1, mobile):** Admin memakai **Fast Verify** → satu kartu = satu dokumen + *checklist*; geser kanan = Valid (hanya bila semua kriteria dicentang), geser kiri = Ditolak + alasan; ringkasan lalu Selesaikan per pendaftar. Tetap satu keputusan per dokumen dengan *optimistic locking* dan *audit log* (BR-74, FR-69, K-41).
 ### UC-13 — Memverifikasi Pembayaran
 | Aspek | Keterangan |
 |---|---|
@@ -498,7 +500,7 @@ Format setiap skenario: aktor, tujuan, prasyarat, pemicu, alur utama, alur alter
 5. Admin menandai tagihan Lunas.
 6. Sistem memastikan data belum diputuskan admin lain (*optimistic locking*).
 7. Sistem mengubah tagihan menjadi Lunas dan mencatatnya ke *audit log*.
-8. Untuk tagihan formulir: **[Include UC-32]** sistem menerbitkan NPD, mengubah *role* menjadi Peserta Didik, menetapkan status Belum Aktif Semester 1, dan menerbitkan tagihan Semester 1.
+8. Untuk tagihan formulir: **[Include UC-32]** sistem menerbitkan NPD, membuat data Peserta Didik (*role* tetap `peserta`, A-72), menetapkan status Belum Aktif Semester 1, dan menerbitkan tagihan Semester 1.
 9. Untuk tagihan semester *N*: sistem mengubah status peserta menjadi Aktif Semester *N*.
 10. Sistem mengirim notifikasi ke pemilik tagihan.
 **Alur alternatif / eksepsi**
@@ -507,6 +509,8 @@ Format setiap skenario: aktor, tujuan, prasyarat, pemicu, alur utama, alur alter
 - **E2 (langkah 6):** Tagihan sudah diverifikasi admin lain → ditolak (HTTP 409), data dimuat ulang.
 - **A2 (langkah 9):** Peserta berstatus Tertahan → menjadi Aktif Semester *N* dan ikut *rollover* berikutnya.
 - **E3 (langkah 1):** Admin memilih beberapa tagihan sekaligus → tidak tersedia aksi Lunas/Ditolak massal (BR-66).
+- **A3 (langkah 1, mobile):** Admin memakai **Fast Verify** → satu kartu = satu tagihan yang sudah lolos gerbang ganda; geser kanan → konfirmasi Lunas, geser kiri → alasan penolakan; tetap satu keputusan per tagihan dengan *optimistic locking* dan *audit log* (BR-74, FR-69, K-41).
+- **A4 (langkah 4):** Admin melihat data pengiriman (tanggal, nominal, bank, nama pengirim) di samping bukti; selisih nominal atau nama pengirim berbeda ditandai sebagai peringatan (BR-72).
 ### UC-14 — Memproses Refund
 | Aspek | Keterangan |
 |---|---|
@@ -586,8 +590,8 @@ Format setiap skenario: aktor, tujuan, prasyarat, pemicu, alur utama, alur alter
 3. Sistem memvalidasi 0 ≤ minimum ≤ maksimum.
 4. Sistem menyimpan kuota.
 **Alur alternatif / eksepsi**
-- **A1 (periode berjalan):** Admin menaikkan kuota maksimum dengan alasan → **[Include UC-31]** sistem menaikkan pendaftar Daftar Tunggu sebanyak slot yang bertambah.
-- **E1 (periode berjalan):** Kuota maksimum diturunkan di bawah slot terpakai → ditolak.
+- **A1 (periode berjalan):** Setelah periode dimulai, kuota minimum hanya dapat diubah Super Admin dengan alasan (BR-20); Admin Track ditolak.
+- **E1:** *(Dihapus, K-42)* Tidak ada kuota maksimum.
 - **E2 (periode berjalan):** Admin Track mengubah kuota minimum → ditolak; hanya Super Admin dengan alasan.
 - **E3:** Peminatan aktif belum memiliki kuota saat periode dibuka → peringatan, peminatan tidak tampil di katalog.
 ### UC-19 — Memantau Keterisian Kuota
@@ -598,7 +602,7 @@ Format setiap skenario: aktor, tujuan, prasyarat, pemicu, alur utama, alur alter
  
 **Alur utama**
 1. Admin membuka dasbor kuota.
-2. Sistem menampilkan per peminatan: Masuk Kuota, NPD Terbit, Daftar Tunggu, kuota minimum/maksimum, dan persentase keterisian.
+2. Sistem menampilkan per peminatan: Diajukan, Masuk Kuota, NPD Terbit, kuota minimum, persentase NPD Terbit terhadap minimum, dan penanda (Tercapai / Peringatan ≤ 7 hari / Di bawah minimum / Berjalan).
 **Alur alternatif / eksepsi**
 - **A1:** Sisa periode ≤ 7 hari dan NPD Terbit < kuota minimum → peminatan diberi penanda peringatan.
 ### UC-20 — Mengelola Periode Pendaftaran & Akademik
@@ -730,7 +734,7 @@ Format setiap skenario: aktor, tujuan, prasyarat, pemicu, alur utama, alur alter
 1. Penjadwal menjalankan pemeriksaan.
 2. Sistem mencari pendaftaran Masuk Kuota yang sudah > 7 hari dengan tagihan formulir Belum Bayar atau Ditolak.
 3. Sistem mengubah statusnya menjadi Dibatalkan dan membatalkan tagihan formulirnya.
-4. Sistem melepas slot kuota. **[Include UC-31]**
+4. *(Dihapus, K-42)* Tidak ada slot kuota yang dilepas.
 5. Sistem mengirim notifikasi pembatalan dan mencatat eksekusi.
 **Alur alternatif / eksepsi**
 - **A1 (langkah 2):** Tagihan berstatus Menunggu Verifikasi → dikecualikan.
@@ -744,7 +748,7 @@ Format setiap skenario: aktor, tujuan, prasyarat, pemicu, alur utama, alur alter
 **Alur utama**
 1. Penjadwal mendeteksi periode yang sudah melewati tanggal selesai.
 2. Sistem mengubah status periode menjadi Ditutup.
-3. Sistem mengubah seluruh pendaftaran Daftar Tunggu menjadi Tidak Tertampung.
+3. *(Dihapus, K-42)* Tidak ada Daftar Tunggu. Peminatan di bawah kuota minimum ditandai di Evaluasi Kuota (UC-22) untuk diputuskan Super Admin.
 4. Sistem membuat refund untuk yang sudah membayar formulir.
 5. Sistem mengubah seluruh pendaftaran **Draf** pada periode tersebut menjadi **Dibatalkan** dengan alasan "Periode pendaftaran ditutup sebelum formulir diajukan" dan mengunci formulirnya. Tidak ada tagihan maupun refund yang dibuat (BR-65).
 6. Sistem mencatat ringkasan eksekusi ke *audit log*, mengirim notifikasi ke seluruh pemilik pendaftaran terdampak, dan membuka evaluasi kuota minimum (UC-22) untuk Super Admin.
@@ -767,7 +771,9 @@ Format setiap skenario: aktor, tujuan, prasyarat, pemicu, alur utama, alur alter
 4. Setiap jam: sistem menghapus file ekspor data pendaftaran yang berumur > 24 jam; *disk* arsip periode tidak disentuh (BR-67).
 **Alur alternatif / eksepsi**
 - **E1:** Pengiriman email gagal → dicoba ulang hingga 3 kali; notifikasi *in-app* tetap tersedia (NFR-26).
-### UC-31 — Mempromosikan Daftar Tunggu *(included)*
+### UC-31 — *(Dihapus, K-42)* Mempromosikan Daftar Tunggu
+
+> Tidak berlaku sejak K-42 (26-11-2026): tidak ada kuota maksimum maupun Daftar Tunggu. Isi di bawah disimpan sebagai riwayat agar rujukan lama tidak putus.
 | Aspek | Keterangan |
 |---|---|
 | Dipanggil oleh | UC-12, UC-18, UC-28 |
@@ -838,6 +844,27 @@ Format setiap skenario: aktor, tujuan, prasyarat, pemicu, alur utama, alur alter
 - **A2 (langkah 2):** Arsip masih Diproses → tombol unduh nonaktif dengan keterangan "Arsip sedang dibuat".
 - **E2 (langkah 1):** Admin Keuangan, Admin Track, atau peserta membuka halaman atau tautan unduh arsip → ditolak (HTTP 403).
 - **E3 (langkah 2):** Admin mencari aksi ubah, ganti, atau hapus arsip → tidak tersedia (BR-69).
+### UC-35 — Mengelola Rekening Institusi
+| Aspek | Keterangan |
+|---|---|
+| Aktor | Admin Keuangan, Super Admin |
+| Kanal | Web |
+| Prasyarat | Login (2FA) |
+| Pascakondisi | Satu rekening aktif per jenis tagihan; perubahan tercatat di *audit log* |
+| Rujukan | US-33 · FR-67 · BR-58, BR-70, BR-71 · K-40, A-62 |
+ 
+**Alur utama**
+1. Admin membuka menu Rekening Institusi.
+2. Sistem menampilkan daftar rekening: bank, nomor rekening, atas nama, jenis tagihan yang dilayani (formulir / semester), dan status.
+3. Admin menambah atau mengubah rekening (nomor rekening berisi angka).
+4. Admin mengaktifkan rekening untuk suatu jenis tagihan; rekening aktif lain pada jenis yang sama menjadi nonaktif.
+5. Sistem menyimpan perubahan dan mencatatnya ke *audit log*.
+**Alur alternatif / eksepsi**
+- **A1 (langkah 4):** Satu rekening boleh aktif untuk kedua jenis tagihan sekaligus (A-62).
+- **A2 (langkah 5):** Rekening diganti → tagihan yang sudah terbit tetap memakai *snapshot* rekening lama (BR-71).
+- **E1 (langkah 3):** Rekening sudah pernah dipakai tagihan → tidak dapat dihapus, hanya dinonaktifkan (BR-70).
+- **E2 (langkah 1):** Admin SILAU, Admin Track, atau peserta membuka halaman → ditolak (HTTP 403).
+- **E3:** Belum ada rekening aktif untuk suatu jenis tagihan → tagihan jenis itu tidak terbit dan Admin Keuangan serta Super Admin menerima peringatan (BR-71).
 ---
  
 ## 6. Matriks Keterlacakan
@@ -874,12 +901,13 @@ Format setiap skenario: aktor, tujuan, prasyarat, pemicu, alur utama, alur alter
 | UC-28 | US-11 | FR-24 | Penjadwal Sistem |
 | UC-29 | US-04, US-11, US-32 | FR-25, FR-65 | Penjadwal Sistem |
 | UC-30 | US-15, US-26 | FR-54, FR-57, FR-58, FR-64 | Penjadwal Sistem |
-| UC-31 | US-11 | FR-22, FR-23 | Sistem |
+| UC-31 *(Dihapus, K-42)* | US-11 | FR-22, FR-23 | Sistem |
 | UC-32 | US-12, US-14 | FR-27, FR-34 | Sistem |
 | UC-33 | US-31 | FR-63, FR-64 | Admin |
 | UC-34 | US-32 | FR-65, FR-66 | Admin SILAU, Super Admin |
+| UC-35 | US-33 | FR-67 | Admin Keuangan, Super Admin |
  
-Seluruh 32 *user story* dan 66 FR tercakup oleh minimal satu *use case*.
+Seluruh 33 *user story* tercakup oleh minimal satu *use case*.
  
 ---
  
@@ -893,5 +921,5 @@ Seluruh 32 *user story* dan 66 FR tercakup oleh minimal satu *use case*.
 | A-58 | Ekspor data pendaftaran hanya untuk Admin SILAU dan Super Admin (BR-67). | UC-33 | Disetujui (K-37) |
 | A-59 | File ekspor dan tautannya berlaku 24 jam (BR-67). | UC-30, UC-33 | Disetujui (K-38) |
 | A-60 | Arsip periode dibuat otomatis saat periode ditutup dan disimpan permanen (BR-69). | UC-29, UC-34 | Disetujui (K-38) |
-| A-61 | `[ASUMSI]` Arsip berformat `.xlsx` saja dengan status per waktu penutupan. | UC-29, UC-34 | Menunggu konfirmasi |
+| A-61 | Arsip berformat `.xlsx` saja dengan status per waktu penutupan. | UC-29, UC-34 | Disetujui (30-11-2026) |
  

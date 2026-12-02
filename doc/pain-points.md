@@ -2,7 +2,7 @@
  
 Disusun berdasarkan *Deskripsi Singkat Projek*, *Pedoman Microcredential 2026*, dan *Keputusan Klarifikasi Scope* (K-01 s.d. K-14).
  
-> **Catatan sinkronisasi:** Kolom Solusi diisi pengguna dan dipertahankan apa adanya. Rincian penerapannya mengikuti keputusan lanjutan K-15 s.d. K-33, antara lain Daftar Tunggu kuota, refund seluruh biaya tidak terpakai, aplikasi mobile verifikasi untuk Admin SILAU dan Admin Keuangan (mendukung PP-07, PP-09, PP-10), serta 2FA wajib untuk admin (mendukung PP-17). Lihat dokumen SRS dan Keputusan Klarifikasi Scope.
+> **Catatan sinkronisasi:** Kolom Solusi diisi pengguna dan dipertahankan apa adanya. Rincian penerapannya mengikuti keputusan lanjutan K-15 s.d. K-33, antara lain refund seluruh biaya tidak terpakai, aplikasi mobile verifikasi untuk Admin SILAU dan Admin Keuangan (mendukung PP-07, PP-09, PP-10), serta 2FA wajib untuk admin (mendukung PP-17). Daftar Tunggu kuota (K-15) sudah dihapus oleh K-42: tidak ada kuota maksimum, hanya kuota minimum per periode. Lihat dokumen SRS dan Keputusan Klarifikasi Scope.
  
 > [ASUMSI] Kondisi saat ini (*as-is*): proses pendaftaran, pemberkasan, dan konfirmasi pembayaran masih semi-manual (formulir online terpisah, bukti transfer via email/WhatsApp, rekap memakai spreadsheet), dengan satu rekening penampung untuk seluruh pembayaran.
  
