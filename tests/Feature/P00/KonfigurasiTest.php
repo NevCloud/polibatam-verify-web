@@ -52,7 +52,8 @@ it('NFR-44: mailer dibaca dari .env, bukan ditulis di kode', function () {
 
 it('NFR-10/AE-16: .env diabaikan Git dan .env.example tidak berisi rahasia', function () {
     $abaikan = preg_split('/\R/', file_get_contents(base_path('.gitignore')));
-    expect($abaikan)->toContain('.env');
+    // '.env*' (dipakai .gitignore saat ini) juga mencakup salinan seperti ".env copy"
+    expect(array_intersect(['.env', '.env*'], $abaikan))->not->toBeEmpty();
 
     $contoh = file_get_contents(base_path('.env.example'));
     foreach (['APP_KEY', 'NIK_HMAC_KEY', 'DB_PASSWORD', 'DB_REPORT_PASSWORD', 'DB_MIGRATOR_PASSWORD'] as $kunci) {
