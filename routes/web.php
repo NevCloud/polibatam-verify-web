@@ -18,6 +18,8 @@ use App\Http\Controllers\Web\Silau\VerifikasiBerkasController;
 use App\Http\Controllers\Web\SuperAdmin\AkunController;
 use App\Http\Controllers\Web\SuperAdmin\CmsController;
 use App\Http\Controllers\Web\SuperAdmin\EvaluasiKuotaController;
+use App\Http\Controllers\Web\SuperAdmin\PeriodeController;
+use App\Http\Controllers\Web\SuperAdmin\RolloverController;
 use App\Http\Controllers\Web\SuperAdmin\TagihanController as SuperAdminTagihanController;
 use App\Http\Controllers\Web\Track\KuotaController;
 use App\Http\Controllers\Web\Track\PeminatanController;
@@ -136,6 +138,18 @@ Route::middleware('auth')->group(function () {
                 Route::post('/{refund}/selesai', [KeuanganRefundController::class, 'selesai'])->whereNumber('refund')->name('selesai');
                 Route::get('/{refund}/bukti', [KeuanganRefundController::class, 'bukti'])->middleware('signed')->whereNumber('refund')->name('bukti');
             });
+        });
+
+        // HW-38/39/40: periode & rollover (Super Admin saja; FR-50–52, BR-44, BR-54)
+        Route::middleware('role:super_admin')->group(function () {
+            Route::get('/periode-pendaftaran', [PeriodeController::class, 'pendaftaran'])->name('periode-pendaftaran.index');
+            Route::post('/periode-pendaftaran', [PeriodeController::class, 'simpanPendaftaran'])->name('periode-pendaftaran.store');
+            Route::put('/periode-pendaftaran/{periode}', [PeriodeController::class, 'simpanPendaftaran'])->whereNumber('periode')->name('periode-pendaftaran.update');
+            Route::get('/periode-akademik', [PeriodeController::class, 'akademik'])->name('periode-akademik.index');
+            Route::post('/periode-akademik', [PeriodeController::class, 'simpanAkademik'])->name('periode-akademik.store');
+            Route::put('/periode-akademik/{periode}', [PeriodeController::class, 'simpanAkademik'])->whereNumber('periode')->name('periode-akademik.update');
+            Route::get('/rollover', [RolloverController::class, 'index'])->name('rollover.index');
+            Route::post('/rollover/{periodeAkademik}', [RolloverController::class, 'jalankan'])->whereNumber('periodeAkademik')->name('rollover.jalankan');
         });
 
         // HW-41: evaluasi kuota & pembatalan peminatan (Super Admin saja; FR-39, FR-40, BR-24)

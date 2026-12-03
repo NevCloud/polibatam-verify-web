@@ -116,6 +116,8 @@ final class PortalContext
             'Dasbor Kuota' => 'admin.kuota.dasbor',
             'Refund' => $admin ? 'admin.refund.index' : 'refund.index',
             'Evaluasi Kuota' => 'admin.evaluasi-kuota.index',
+            'Periode' => 'admin.periode-pendaftaran.index',
+            'Rollover' => 'admin.rollover.index',
             'Formulir' => 'pendaftaran.saya',
             'Status' => 'status',
             'Notifikasi' => $admin ? null : 'notifikasi', // STUB-FE(P12): notifikasi admin
