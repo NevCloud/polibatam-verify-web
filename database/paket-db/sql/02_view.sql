@@ -98,6 +98,8 @@ JOIN peminatans           pm ON pm.id = pp.peminatan_id
 JOIN tracks               t  ON t.id  = pm.track_id
 JOIN periode_pendaftarans pr ON pr.id = pp.periode_pendaftaran_id
 LEFT JOIN peserta_didiks  pd ON pd.pendaftaran_id = p.id
-WHERE p.status <> 'draf';
+-- T-35: Draf yang dibatalkan saat periode ditutup tidak pernah diajukan (BR-64)
+WHERE p.status <> 'draf'
+  AND p.waktu_pengajuan IS NOT NULL;
 
 SHOW FULL TABLES WHERE Table_type = 'VIEW';

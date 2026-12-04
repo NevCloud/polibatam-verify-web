@@ -117,14 +117,21 @@ class Pendaftaran extends Model
     }
 
     /**
-     * BR-64: Draf tidak pernah tampil di sisi admin (antrean, data pendaftaran, laporan, ekspor, arsip).
+     * BR-64: Draf tidak pernah tampil di sisi admin (antrean, data pendaftaran, laporan, ekspor, arsip) — termasuk Draf yang
+     * dibatalkan saat periode ditutup (BR-65): belum pernah diajukan, jadi `waktu_pengajuan` kosong (T-35).
      *
      * @param  Builder<self>  $query
      * @return Builder<self>
      */
     public function scopeUntukAdmin(Builder $query): Builder
     {
-        return $query->whereNot('status', Draf::getMorphClass());
+        return $query->whereNot('status', Draf::getMorphClass())->whereNotNull('waktu_pengajuan');
+    }
+
+    /** Pasangan scopeUntukAdmin() untuk satu model (halaman detail admin → 404). */
+    public function tersembunyiDariAdmin(): bool
+    {
+        return $this->adalahDraf() || $this->waktu_pengajuan === null;
     }
 
     /**

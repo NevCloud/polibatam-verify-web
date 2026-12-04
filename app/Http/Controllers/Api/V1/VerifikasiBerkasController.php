@@ -69,7 +69,7 @@ class VerifikasiBerkasController extends ApiController
      */
     public function show(Pendaftaran $pendaftaran): JsonResponse
     {
-        abort_if($pendaftaran->adalahDraf(), 404); // BR-64
+        abort_if($pendaftaran->tersembunyiDariAdmin(), 404); // BR-64
         $pendaftaran->load('user', 'peminatanPeriode.peminatan.track', 'dokumens.versiAktif');
         $pp = $pendaftaran->peminatanPeriode;
         $kriteria = KriteriaChecklist::where('is_active', true)->orderBy('urutan')->get()->groupBy('jenis_dokumen');
@@ -127,7 +127,7 @@ class VerifikasiBerkasController extends ApiController
      */
     public function putuskan(Request $request, Pendaftaran $pendaftaran, Dokumen $dokumen, VerifikasiDokumen $verifikasi): JsonResponse
     {
-        abort_if($pendaftaran->adalahDraf() || $dokumen->pendaftaran_id !== $pendaftaran->id || $dokumen->versi_aktif_id === null, 404);
+        abort_if($pendaftaran->tersembunyiDariAdmin() || $dokumen->pendaftaran_id !== $pendaftaran->id || $dokumen->versi_aktif_id === null, 404);
         $data = $request->validate([
             'keputusan' => ['required', 'string'],
             'versi' => ['required', 'string'],
@@ -150,7 +150,7 @@ class VerifikasiBerkasController extends ApiController
      */
     public function selesai(Request $request, Pendaftaran $pendaftaran, SelesaikanVerifikasi $selesaikan): JsonResponse
     {
-        abort_if($pendaftaran->adalahDraf(), 404);
+        abort_if($pendaftaran->tersembunyiDariAdmin(), 404);
         $hasil = $selesaikan($pendaftaran, self::admin($request));
 
         return $this->ok("{$hasil->nomor_pendaftaran} selesai diverifikasi: {$hasil->status->label()}.", [
