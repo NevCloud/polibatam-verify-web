@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Web\Admin\ArsipPeriodeController;
+use App\Http\Controllers\Web\Admin\DataPendaftaranController;
 use App\Http\Controllers\Web\Akun\ProfilController;
 use App\Http\Controllers\Web\Auth\AktivasiController;
 use App\Http\Controllers\Web\Auth\TantanganDuaFaktorController;
@@ -138,6 +140,25 @@ Route::middleware('auth')->group(function () {
                 Route::post('/{refund}/selesai', [KeuanganRefundController::class, 'selesai'])->whereNumber('refund')->name('selesai');
                 Route::get('/{refund}/bukti', [KeuanganRefundController::class, 'bukti'])->middleware('signed')->whereNumber('refund')->name('bukti');
             });
+        });
+
+        // HW-22/23: data pendaftaran (semua admin, baca-saja; FR-63) — ekspor hanya SILAU & Super Admin (FR-64, BR-67)
+        Route::prefix('data-pendaftaran')->name('data-pendaftaran.')->group(function () {
+            Route::get('/', [DataPendaftaranController::class, 'index'])->name('index');
+            Route::middleware('role:admin_silau|super_admin')->group(function () {
+                Route::post('/ekspor', [DataPendaftaranController::class, 'ekspor'])->name('ekspor');
+                Route::get('/unduh', [DataPendaftaranController::class, 'unduh'])->name('unduh'); // tanda tangan dicek di controller (410)
+            });
+            Route::get('/{pendaftaran}', [DataPendaftaranController::class, 'show'])->where('pendaftaran', 'PV-\d{4}-\d{6}')->name('show');
+            Route::get('/{pendaftaran}/berkas/{versi}', [VerifikasiBerkasController::class, 'lihat'])->middleware('signed')
+                ->where('pendaftaran', 'PV-\d{4}-\d{6}')->whereNumber('versi')->name('berkas');
+        });
+
+        // HW-27: arsip periode (SILAU & Super Admin; FR-66, BR-69); picu ulang hanya Super Admin
+        Route::middleware('role:admin_silau|super_admin')->prefix('arsip-periode')->name('arsip-periode.')->group(function () {
+            Route::get('/', [ArsipPeriodeController::class, 'index'])->name('index');
+            Route::get('/{arsip}/unduh', [ArsipPeriodeController::class, 'unduh'])->whereNumber('arsip')->name('unduh');
+            Route::post('/{arsip}/ulang', [ArsipPeriodeController::class, 'ulang'])->middleware('role:super_admin')->whereNumber('arsip')->name('ulang');
         });
 
         // HW-38/39/40: periode & rollover (Super Admin saja; FR-50–52, BR-44, BR-54)

@@ -117,6 +117,8 @@ final class PortalContext
             'Refund' => $admin ? 'admin.refund.index' : 'refund.index',
             'Evaluasi Kuota' => 'admin.evaluasi-kuota.index',
             'Periode' => 'admin.periode-pendaftaran.index',
+            'Data Pendaftaran' => 'admin.data-pendaftaran.index',
+            'Arsip Periode' => 'admin.arsip-periode.index',
             'Rollover' => 'admin.rollover.index',
             'Formulir' => 'pendaftaran.saya',
             'Status' => 'status',
