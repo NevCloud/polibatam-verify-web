@@ -39,8 +39,8 @@ final class PortalContext
         'Super Admin' => [
             'eyebrow' => 'PORTAL SUPER ADMIN',
             // Figma + Data Pendaftaran, Arsip Periode, Notifikasi, Profil (keputusan pemilik 25-11-2026, T-14; BR-67, FR-66).
-            // + Kuota per Periode: hanya Super Admin yang dapat mengubah kuota minimum setelah periode dimulai (BR-20, P07, T-28).
-            'menu' => [['Dashboard', 'home'], ['Data Pendaftaran', 'file'], ['Arsip Periode', 'archive'], ['Kelola User', 'users'], ['Periode', 'calendar'], ['Kuota per Periode', 'chart'], ['Rollover', 'refresh'], ['Evaluasi Kuota', 'alert'], ['Tagihan', 'card'], ['Audit Log', 'history'], ['CMS Landing Page', 'layout'], ['Kriteria Checklist', 'listcheck'], ['Pengaturan Sistem', 'settings'], ['Notifikasi', 'bell'], ['Profil', 'user']],
+            // Mewarisi menu data master Admin Track; kuota setelah periode dimulai khusus Super Admin (BR-20, P07, T-28).
+            'menu' => [['Dashboard', 'home'], ['Data Pendaftaran', 'file'], ['Track', 'layers'], ['Peminatan', 'tag'], ['Tarif Peminatan', 'coins'], ['Kuota per Periode', 'chart'], ['Dasbor Kuota', 'gauge'], ['Arsip Periode', 'archive'], ['Kelola User', 'users'], ['Periode', 'calendar'], ['Rollover', 'refresh'], ['Evaluasi Kuota', 'alert'], ['Tagihan', 'card'], ['Audit Log', 'history'], ['CMS Landing Page', 'layout'], ['Kriteria Checklist', 'listcheck'], ['Pengaturan Sistem', 'settings'], ['Notifikasi', 'bell'], ['Profil', 'user']],
             'bantuan' => ['judul' => 'Panduan super admin', 'teks' => 'Pantau peringatan sistem, kelola akun, dan periksa audit log.', 'tautan' => 'Buka panduan →'],
         ],
     ];

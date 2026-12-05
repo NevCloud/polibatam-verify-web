@@ -20,10 +20,11 @@ it('menu sidebar mengikuti peran (Figma Layar/Sidebar) dan menandai satu item ak
         ->and($ctx->nadaPeran)->toBe('info');
 });
 
-it('T-14: sidebar Super Admin memuat Data Pendaftaran, Arsip Periode, Notifikasi, Profil (BR-67)', function () {
-    $label = array_column(PortalContext::dariFixture(['nama' => 'Ratna Wijayanti', 'peran' => 'Super Admin'])->menu, 'label');
+it('sidebar Super Admin mewarisi menu Admin Track dan menu khusus Super Admin', function () {
+    $menu = PortalContext::dariFixture(['nama' => 'Ratna Wijayanti', 'peran' => 'Super Admin'])->menu;
+    $label = array_column($menu, 'label');
 
-    expect($label)->toContain('Data Pendaftaran', 'Arsip Periode', 'Notifikasi', 'Profil')
+    expect($label)->toContain('Data Pendaftaran', 'Track', 'Peminatan', 'Tarif Peminatan', 'Kuota per Periode', 'Dasbor Kuota', 'Arsip Periode', 'Notifikasi', 'Profil')
         ->and($label[0])->toBe('Dashboard')
         ->and(array_slice($label, -2))->toBe(['Notifikasi', 'Profil']);
 });

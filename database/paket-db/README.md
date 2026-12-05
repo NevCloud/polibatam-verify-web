@@ -48,6 +48,18 @@ Jalankan dari **Terminal Laragon** di folder paket. `mysql` = `C:\laragon\bin\my
 
 **Reset data lokal:** `DROP DATABASE polibatam_verify;` (sebagai root), buat ulang dengan `CREATE DATABASE polibatam_verify CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;`, buka kunci migrator (`ALTER USER 'pv_migrator'@'127.0.0.1' ACCOUNT UNLOCK;`), lalu ulangi langkah 3–5.
 
+### Seeder dummy aplikasi lengkap (lokal)
+
+Untuk mengisi data contoh pada seluruh tabel domain aplikasi, jalankan dari root proyek setelah migration:
+
+```bash
+php artisan db:seed --database=mysql_migrator --class="Database\Seeders\DummyDataSeeder"
+```
+
+Seeder ini hanya berjalan saat `APP_ENV=local`, aman dijalankan ulang, dan menyiapkan akun uji dengan password `Uji12345!`. Jika seed dasar belum ada, seeder menjalankan `DatabaseSeeder` terlebih dahulu. Berkas, bukti bayar, dan bukti transfer contoh disimpan di disk privat `storage/app/private/dummy`.
+
+Tabel infrastruktur yang bersifat sementara atau sensitif—seperti `sessions`, `cache`, `jobs`, `password_reset_tokens`, dan `personal_access_tokens`—sengaja tidak diisi. Untuk uji keamanan basis data TST-01..TST-42, gunakan dataset terpisah `sql/06_seed_dummy_lokal.sql`.
+
 ---
 
 ## 2. Akun Basis Data
