@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Web\Admin\ArsipPeriodeController;
+use App\Http\Controllers\Web\Admin\DasborController as AdminDasborController;
 use App\Http\Controllers\Web\Admin\DataPendaftaranController;
 use App\Http\Controllers\Web\Akun\ProfilController;
 use App\Http\Controllers\Web\Auth\AktivasiController;
@@ -18,8 +19,10 @@ use App\Http\Controllers\Web\Peserta\TagihanController as PesertaTagihanControll
 use App\Http\Controllers\Web\Publik\PublikController;
 use App\Http\Controllers\Web\Silau\VerifikasiBerkasController;
 use App\Http\Controllers\Web\SuperAdmin\AkunController;
+use App\Http\Controllers\Web\SuperAdmin\AuditLogController;
 use App\Http\Controllers\Web\SuperAdmin\CmsController;
 use App\Http\Controllers\Web\SuperAdmin\EvaluasiKuotaController;
+use App\Http\Controllers\Web\SuperAdmin\PengaturanController;
 use App\Http\Controllers\Web\SuperAdmin\PeriodeController;
 use App\Http\Controllers\Web\SuperAdmin\RolloverController;
 use App\Http\Controllers\Web\SuperAdmin\TagihanController as SuperAdminTagihanController;
@@ -103,7 +106,23 @@ Route::middleware('auth')->group(function () {
 
     // Portal admin
     Route::middleware('role:'.implode('|', User::ROLE_ADMIN))->prefix('admin')->name('admin.')->group(function () {
-        Route::view('/', 'stub.dasbor', ['paket' => 'P12', 'halaman' => 'HW-21'])->name('dasbor'); // STUB-FE(P12)
+        Route::get('/', AdminDasborController::class)->name('dasbor'); // HW-21 per role
+
+        // HW-24: notifikasi admin (FR-53) — controller yang sama dengan HW-20
+        Route::get('/notifikasi', [NotifikasiController::class, 'index'])->name('notifikasi');
+        Route::post('/notifikasi/baca', [NotifikasiController::class, 'bacaSemua'])->name('notifikasi.baca-semua');
+        Route::get('/notifikasi/{id}', [NotifikasiController::class, 'buka'])->whereUuid('id')->name('notifikasi.buka');
+
+        // HW-45/47/48: audit log (baca-saja), pengaturan sistem, kriteria checklist — Super Admin saja
+        Route::middleware('role:super_admin')->group(function () {
+            Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit-log.index');
+            Route::get('/pengaturan', [PengaturanController::class, 'index'])->name('pengaturan.index');
+            Route::put('/pengaturan', [PengaturanController::class, 'simpan'])->name('pengaturan.simpan');
+            Route::get('/kriteria-checklist', [PengaturanController::class, 'kriteria'])->name('kriteria-checklist.index');
+            Route::post('/kriteria-checklist', [PengaturanController::class, 'simpanKriteria'])->name('kriteria-checklist.store');
+            Route::put('/kriteria-checklist/{kriteria}', [PengaturanController::class, 'simpanKriteria'])->whereNumber('kriteria')->name('kriteria-checklist.update');
+            Route::put('/kriteria-checklist/{kriteria}/status', [PengaturanController::class, 'statusKriteria'])->whereNumber('kriteria')->name('kriteria-checklist.status');
+        });
 
         // HW-25/26: verifikasi berkas (Admin SILAU & Super Admin; FR-18–21, FR-61)
         Route::middleware('role:admin_silau|super_admin')->prefix('verifikasi-berkas')->name('verifikasi-berkas.')->group(function () {

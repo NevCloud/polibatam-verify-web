@@ -122,7 +122,10 @@ final class PortalContext
             'Rollover' => 'admin.rollover.index',
             'Formulir' => 'pendaftaran.saya',
             'Status' => 'status',
-            'Notifikasi' => $admin ? null : 'notifikasi', // STUB-FE(P12): notifikasi admin
+            'Notifikasi' => $admin ? 'admin.notifikasi' : 'notifikasi',
+            'Audit Log' => 'admin.audit-log.index',
+            'Pengaturan Sistem' => 'admin.pengaturan.index',
+            'Kriteria Checklist' => 'admin.kriteria-checklist.index',
             default => null, // STUB-FE(P03–P12): rute menu lain dibuat bersama halamannya
         };
 
