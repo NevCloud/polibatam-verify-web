@@ -462,7 +462,7 @@ Seluruh *user story* US-01 s.d. US-32 tercakup oleh minimal satu FR. FR-67 dan F
 | # | Asumsi | Dipakai di | Status |
 |---|---|---|---|
 | A-19 | Kode unik 3 digit bernilai 001–999, dibangkitkan acak, dan unik di antara tagihan terbuka dengan nominal dasar yang sama. | BR-29 | Disetujui (K-23) |
-| A-20 | Format NPD sementara: `MC-{TAHUN}-{KODE_PEMINATAN}-{NO_URUT_4_DIGIT}`. | BR-41 | Disetujui sebagai *dummy* (K-23) |
+| A-20 | Format NPD sementara: `MC-{TAHUN}-{KODE_PEMINATAN}-{NO_URUT_4_DIGIT}` (K-23). Implementasi memakai pola bawaan `MC-{KODE_PEMINATAN}-{TAHUN}-{URUT4}` yang dapat diubah lewat pengaturan `format_npd` (A-62, BR-41). | BR-41 | Disetujui sebagai *dummy* (K-23) |
 | A-21 | Jatuh tempo tagihan semester = H-7 sebelum semester dimulai. | BR-35, FR-50 | Disetujui (K-23) |
 | A-22 | Pembayaran formulir yang tidak ditemukan di mutasi rekening dikeluarkan dari nominal refund dengan alasan tercatat. | BR-49 | Disetujui (K-23) |
 | A-23 | Tagihan yang terbit pada atau setelah H-7 sebelum semester dimulai diberi jatuh tempo secara manual. | BR-35, FR-57 | Disetujui (K-24) |

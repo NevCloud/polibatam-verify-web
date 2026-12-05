@@ -119,7 +119,7 @@ Perilaku halaman:
 | HW-33 | Track | `/admin/track` | Daftar + formulir tambah/ubah (kode, nama, status), nonaktifkan | FR-45 · UC-16 | TRK, SA | Must |
 | HW-34 | Peminatan | `/admin/peminatan` | Daftar + formulir (kode, nama, track, durasi, status), nonaktifkan; hapus hanya jika belum dipakai | FR-46 · UC-16 | TRK, SA | Must |
 | HW-35 | Tarif peminatan | `/admin/peminatan/{kode}/tarif` | Tarif berlaku (formulir & semester 1..D), formulir versi baru + tanggal efektif, riwayat versi (pengubah, waktu) | FR-47 · UC-17 | TRK, SA (KEU baca) | Must |
-| HW-36 | Kuota per periode | `/admin/kuota` | Pilih periode → tabel peminatan dengan kuota min/maks, slot terpakai; tambah kuota maks + alasan; ubah kuota min saat berjalan hanya SA | FR-48 · UC-18 | TRK, SA (SIL baca) | Must |
+| HW-36 | Kuota per periode | `/admin/kuota` | Pilih periode → tabel peminatan dengan kuota minimum dan jumlah NPD Terbit (tanpa kuota maksimum, K-42); atur kuota min sebelum periode dimulai (TRK/SA), sesudahnya hanya SA + alasan ≥ 10 karakter (BR-20); lepas kuota bila belum ada pendaftar (A-93) | FR-48 · UC-18 | TRK, SA (SIL baca) | Must |
 | HW-37 | Dasbor kuota | `/admin/kuota/dasbor` | Per peminatan: Diajukan, Masuk Kuota, NPD Terbit, kuota minimum, persentase, penanda (Tercapai / Peringatan H-7 / Di bawah minimum / Berjalan) | FR-49 · UC-19 | TRK, SA, SIL | Should |
  
 ## H. Super Admin

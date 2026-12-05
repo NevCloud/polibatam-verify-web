@@ -357,6 +357,8 @@ Akun uji lokal (dari `06_seed_dummy_lokal.sql`, password `Uji12345!`, **khusus l
 
 Setiap paket memuat FE dan BE yang saling terhubung. **Gantt** menunjukkan tugas `G-xx` padanannya. Urutan paket mengikuti alur status pendaftaran (K-01).
 
+Status terkini setiap paket ada di `doc/registry/progres.md` (per 02-12-2026: P00–P08 Disetujui, P09–P12 Menunggu Uji, PM1–PM3 dan PN Rencana).
+
 | Paket | Nama | Gantt | Cakupan utama | Bergantung pada |
 |---|---|---|---|---|
 | P00 | Fondasi proyek & UI | G-09, G-10 | Setup Laravel, DB, komponen UI, halaman sistem | — |
@@ -387,7 +389,7 @@ Setiap paket memuat FE dan BE yang saling terhubung. **Gantt** menunjukkan tugas
 |---|---|
 | Token | `resources/css/app.css` dari `design-memory` §2–§5 |
 | Komponen `x-pv.*` | `button` (Primary/Secondary/Danger/Link), `badge` (Success/Warning/Error/Neutral/Info), `badge-status`, `tab`, `step`, `sidebar`, `sidebar-item`, `alert` (Info/Warning/Error/Success), `field` (Input/Select/Textarea), `header-portal`, `header-publik`, `page-header`, `stat-card`, `footer` |
-| Komponen tambahan (di Figma masih placeholder) | `table` (filter, cari, urut, paginasi, kotak centang opsional), `dialog` (konfirmasi + alasan wajib), `upload-area`, `document-viewer`, `empty-state`, `toast` |
+| Komponen tambahan (di Figma masih placeholder) | `table` (filter, cari, urut, paginasi, kotak centang opsional), `dialog` (konfirmasi + alasan wajib), `upload-area`, `document-viewer`, `empty-state`, `toast`. **Hasil implementasi:** `x-pv.tabel` + `x-pv.paginasi`, `x-pv.dialog`, `x-pv.unggah-berkas`, `x-pv.empty-state`; *document viewer* dibuat langsung di HW-26 dan *toast* digantikan `x-pv.alert` + *flash* sesi (lihat `registry/progres.md` §Komponen FE-0) |
 | Layout | `layouts/publik` (header 72 px, footer 3 kolom), `layouts/auth`, `layouts/portal` (header 72 px, sidebar 240–260 px per peran, footer tipis) |
 | Infrastruktur preview | `routes/preview.php`, `PreviewController`, `PortalContext`, `tests/Contract` |
 | Halaman sistem | HW-49 sampai HW-55 → `errors/{403,404,410,419,429,500,503}.blade.php` |
@@ -782,3 +784,5 @@ Mobile (PM1–PM3) berjalan paralel mulai tahap 1 dengan data mock.
 3. Letakkan `CLAUDE.md` di root repositori; pastikan ia menunjuk ke `doc/PRD-CLAUDE-CODE.md` dan memakai jalur `doc/` untuk dokumen.
 4. Jalankan paket DB di Laragon sesuai `implementasi-basis-data.md` §1 (akun `pv_*`, `my.ini` baseline).
 5. Mulai sesi pertama dengan templat §5.6.1, lalu `Kerjakan P00` (§5.6.4) dan kirim screenshot komponen untuk FE-0.
+
+> **Untuk salinan baru proyek ini** (pengembang lain, mesin baru): ikuti `README.md` di root repositori. README menggabungkan langkah 4 di atas dengan instalasi aplikasi (Composer, npm, `.env`, migrate lewat `mysql_migrator`, GRANT, data dummy, tes).

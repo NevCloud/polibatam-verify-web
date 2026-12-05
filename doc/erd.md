@@ -275,8 +275,9 @@ Tabel pendukung yang tidak digambar agar diagram tetap terbaca: `pengaturans`, `
 | `nominal` | BIGINT UNSIGNED | Tidak | > 0 |
 | `tanggal_efektif` | DATE | Tidak | BR-26, BR-27 |
 | `dibuat_oleh` | BIGINT FK → `users` | Tidak | Riwayat pengubah |
+| `semester_kunci` | TINYINT UNSIGNED | Tidak | *Generated column* `IFNULL(semester_ke, 0)`, hanya untuk indeks UNIQUE (implementasi P-04) |
  
-**Indeks:** UNIQUE (`peminatan_id`, `jenis`, `semester_ke`, `tanggal_efektif`). Baris tarif tidak pernah di-*update*; perubahan = baris baru (BR-26).
+**Indeks:** UNIQUE (`peminatan_id`, `jenis`, `semester_kunci`, `tanggal_efektif`) — memakai `semester_kunci` agar dua tarif formulir (`semester_ke` NULL) pada tanggal yang sama tetap ditolak. Baris tarif tidak pernah di-*update*; perubahan = baris baru (BR-26).
  
 ### 3.5 `periode_pendaftarans`
 | Kolom | Tipe | Null | Keterangan |

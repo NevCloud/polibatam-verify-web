@@ -74,7 +74,7 @@ title SD-01 Melihat Katalog Peminatan
 autonumber
 actor "Pengunjung" as P
 boundary "Web (Blade)" as UI
-control "KatalogController" as C
+control "PublikController" as C
 control "KatalogQuery" as Q
 control "TarifResolver" as TR
 database "MySQL" as DB
@@ -116,7 +116,7 @@ title SD-02 Registrasi Akun
 autonumber
 actor "Pengunjung" as P
 boundary "Web (Blade)" as UI
-control "RegisterController\n(Fortify)" as C
+control "RegisteredUserController (Fortify)\n+ BuatAkunPeserta" as C
 entity "User" as U
 database "MySQL" as DB
 queue "Notifier" as N
@@ -218,7 +218,7 @@ title SD-04 Reset Password
 autonumber
 actor "Pengguna" as P
 boundary "Web (Blade)" as UI
-control "PasswordResetController\n(Fortify)" as C
+control "NewPasswordController (Fortify)\n+ ResetPasswordPengguna" as C
 control "RateLimiter" as RL
 database "MySQL" as DB
 queue "Notifier" as N
@@ -342,7 +342,7 @@ title SD-06 Mengunggah Berkas Persyaratan
 autonumber
 actor "Calon Peserta" as P
 boundary "Web (Blade)" as UI
-control "DokumenController" as C
+control "BerkasController" as C
 control "UnggahDokumen" as UD
 participant "Penyimpanan File\n(disk private)" as FS
 entity "Dokumen" as D
@@ -384,7 +384,7 @@ title SD-07 Merevisi Berkas yang Ditolak
 autonumber
 actor "Calon Peserta" as P
 boundary "Web (Blade)" as UI
-control "DokumenController" as C
+control "BerkasController" as C
 control "UnggahDokumen" as UD
 entity "Pendaftaran" as PD
 database "MySQL" as DB
@@ -464,7 +464,7 @@ autonumber
 actor "Calon Peserta / Peserta Didik" as P
 boundary "Web (Blade)" as UI
 control "TagihanController" as C
-control "TagihanPolicy" as POL
+control "Cek pemilik\n(TagihanController)" as POL
 database "MySQL" as DB
  
 P -> UI : Buka menu Tagihan
@@ -475,7 +475,7 @@ C --> UI : Jenis, kode referensi, nominal total,\njatuh tempo, status, tanggal l
 note right of UI : A1: jatuh tempo kosong ditampilkan\n"Menunggu penetapan"
 P -> UI : Pilih satu tagihan
 UI -> C : GET /tagihan/{kode_referensi}
-C -> POL : view(user, tagihan)
+C -> POL : tagihan.user_id = user.id?
 alt E1: tagihan milik akun lain
   POL --> C : ditolak
   C --> UI : 403
@@ -612,7 +612,7 @@ loop setiap dokumen
   else valid
     VD -> CV : pastikanBelumBerubah(dokumen, versi)
     alt E2: sudah diputuskan admin lain
-      CV --> C : SudahDiverifikasiException
+      CV --> C : SudahDiverifikasi
       C --> UI : 409 SUDAH_DIVERIFIKASI, muat ulang
     else
       VD -> DB : INSERT verifikasi_dokumens (kanal web/mobile)
@@ -735,7 +735,7 @@ title SD-14 Memproses Refund
 autonumber
 actor "Admin Keuangan" as A
 boundary "Web (Blade)" as UI
-control "RefundAdminController" as C
+control "RefundController\n(Keuangan)" as C
 control "ProsesRefund" as PR
 control "AuditLogger" as AL
 entity "Refund" as R
@@ -799,7 +799,7 @@ autonumber
 actor "Admin Keuangan" as A
 boundary "Web (Blade)" as UI
 control "RekapController" as C
-control "RekapQuery" as Q
+control "RekapKeuanganQuery" as Q
 queue "Job EksporLaporan" as J
 database "MySQL" as DB
 queue "Notifier" as N
@@ -965,7 +965,7 @@ title SD-19 Memantau Keterisian Kuota
 autonumber
 actor "Admin Track / Super Admin" as A
 boundary "Web (Blade)" as UI
-control "DasborKuotaController" as C
+control "KuotaController::dasbor" as C
 database "MySQL" as DB
  
 A -> UI : Buka dasbor kuota
@@ -1137,7 +1137,7 @@ title SD-23 Menetapkan Jatuh Tempo Manual
 autonumber
 actor "Super Admin" as A
 boundary "Web (Blade)" as UI
-control "JatuhTempoController" as C
+control "TagihanController\n(Super Admin)" as C
 control "TetapkanJatuhTempo" as TJ
 control "AuditLogger" as AL
 database "MySQL" as DB
@@ -1176,7 +1176,7 @@ title SD-24 Mengoreksi Status Lunas
 autonumber
 actor "Super Admin" as A
 boundary "Web (Blade)" as UI
-control "KoreksiTagihanController" as C
+control "TagihanController\n(Super Admin)" as C
 control "AuditLogger" as AL
 entity "Tagihan" as T
 database "MySQL" as DB
@@ -1287,7 +1287,7 @@ title SD-27 Mengelola Konten Landing Page
 autonumber
 actor "Super Admin" as A
 boundary "Web (Blade)" as UI
-control "KontenCmsController" as C
+control "CmsController" as C
 control "AuditLogger" as AL
 entity "KontenCms" as K
 database "MySQL" as DB
@@ -1491,7 +1491,7 @@ title SD-32 Menerbitkan NPD dan Tagihan Semester 1
 autonumber
 control "VerifikasiPembayaran" as VP
 control "TerbitkanNpd" as TN
-control "NpdGenerator" as NG
+control "Penghitung\n(urut_npd_{TAHUN})" as NG
 control "TerbitkanTagihan" as TT
 entity "PesertaDidik" as PD
 database "MySQL" as DB
@@ -1500,7 +1500,7 @@ VP -> TN : handle(pendaftaran)
 note right of VP : Satu transaksi dengan penandaan Lunas.\nE1: satu langkah gagal → rollback,\ntagihan formulir tetap Menunggu Verifikasi
 TN -> NG : generate(peminatan, tahun)
 NG -> DB : kunci nomor urut per peminatan–tahun
-NG --> TN : MC-{TAHUN}-{KODE_PEMINATAN}-{NO_URUT}
+NG --> TN : nomor urut → format_npd\n(bawaan MC-{KODE_PEMINATAN}-{TAHUN}-{URUT4})
 TN -> PD : create(npd, semester_berjalan = 1,\nstatus = Belum Aktif)
 PD -> DB : INSERT peserta_didiks
 TN -> DB : pendaftaran.status = NPD Terbit
@@ -1529,18 +1529,18 @@ autonumber
 actor "Admin" as A
 boundary "Web (Blade)" as UI
 control "DataPendaftaranController" as C
-control "PendaftaranPolicy" as POL
+control "Middleware role\n+ untukAdmin()" as POL
 control "DataPendaftaranQuery" as Q
 control "NikHasher" as NH
 control "EksporDataPendaftaran" as EX
-queue "Job EksporDataPendaftaran" as J
+queue "Job EksporLaporan" as J
 control "AuditLogger" as AL
 database "MySQL" as DB
 queue "Notifier" as N
  
 A -> UI : Buka menu Data Pendaftaran
 UI -> C : GET /admin/data-pendaftaran?periode&track&peminatan&status&tanggal&cari
-C -> POL : viewAny(user)
+C -> POL : role admin? (middleware role:*)
 alt role tanpa akses
   POL --> C : ditolak
   C --> UI : 403
@@ -1559,7 +1559,7 @@ end
 opt lihat detail
   A -> UI : Pilih baris
   UI -> C : GET /admin/data-pendaftaran/{nomor_pendaftaran}
-  C -> POL : view(user, pendaftaran)
+  C -> POL : tersembunyiDariAdmin()? (Draf → 404)
   alt E2: pendaftaran berstatus Draf
     POL --> C : ditolak
     C --> UI : 404
@@ -1571,7 +1571,7 @@ end
 opt A1: ekspor (seluruh filter atau baris terpilih)
   A -> UI : Export Excel/PDF atau "Ekspor terpilih"
   UI -> C : POST /admin/data-pendaftaran/ekspor {format, filter | ids}
-  C -> POL : export(user)
+  C -> POL : role:admin_silau|super_admin?
   alt E1: Admin Keuangan / Admin Track
     POL --> C : ditolak
     C --> UI : 403
@@ -1609,7 +1609,7 @@ autonumber
 actor "Admin SILAU / Super Admin" as A
 boundary "Web (Blade)" as UI
 control "ArsipPeriodeController" as C
-control "ArsipPeriodePolicy" as POL
+control "Middleware role" as POL
 queue "Job BuatArsipPeriode" as J
 control "DataPendaftaranQuery" as Q
 entity "ArsipPeriode" as AR
@@ -1648,7 +1648,7 @@ end
 == Pengunduhan (UC-34) ==
 A -> UI : Buka menu Arsip Periode
 UI -> C : GET /admin/arsip-periode
-C -> POL : viewAny(user)
+C -> POL : role:admin_silau|super_admin?
 alt E2: bukan Admin SILAU / Super Admin
   C --> UI : 403
 else
@@ -1657,7 +1657,7 @@ else
 end
 A -> UI : Unduh arsip
 UI -> C : GET /admin/arsip-periode/{id}/unduh
-C -> POL : download(user, arsip)
+C -> POL : role:admin_silau|super_admin?
 C -> FS : baca file, hitung ulang SHA-256
 alt E1: checksum tidak cocok
   C -> AL : catat(arsip_checksum_tidak_cocok, hasil = gagal)
@@ -1671,7 +1671,7 @@ end
 opt A1: arsip Gagal, Super Admin memicu ulang
   A -> UI : Coba buat ulang
   UI -> C : POST /admin/arsip-periode/{id}/ulangi
-  C -> POL : retry(user, arsip) — hanya Super Admin, status gagal
+  C -> POL : role:super_admin? (status gagal)
   C -> J : dispatch(periode)
   C --> UI : "Arsip sedang dibuat"
 end
@@ -1733,33 +1733,33 @@ C --> UI : Tersimpan
 | SD-05 | UC-05 | SimpanDraf, NomorPendaftaranGenerator, NikHasher, AjukanFormulir, TerbitkanTagihan, KodeUnikGenerator | FR-11–13, FR-26, FR-28 |
 | SD-06 | UC-06 | UnggahDokumen | FR-14 |
 | SD-07 | UC-07 | UnggahDokumen | FR-16, FR-17 |
-| SD-08 | UC-08 | DasborController | FR-15, FR-53 |
-| SD-09 | UC-09 | TagihanPolicy | FR-37 |
+| SD-08 | UC-08 | Peserta/DasborController, NotifikasiController | FR-15, FR-53 |
+| SD-09 | UC-09 | TagihanController (cek pemilik) | FR-37 |
 | SD-10 | UC-10 | UnggahBukti | FR-29, FR-30 |
-| SD-11 | UC-11 | Refund.isiRekening | FR-43, FR-62 |
+| SD-11 | UC-11 | ProsesRefund::isiRekening | FR-43, FR-62 |
 | SD-12 | UC-12 | VerifikasiDokumen, CekVersiData, SelesaikanVerifikasi | FR-18–21, FR-60, FR-61 |
 | SD-13 | UC-13 | VerifikasiPembayaran, CekVersiData, TerbitkanNpd | FR-31–35, FR-60, FR-61 |
 | SD-14 | UC-14 | ProsesRefund | FR-42, FR-44, FR-62 |
-| SD-15 | UC-15 | RekapQuery, EksporLaporan | FR-38 |
-| SD-16 | UC-16 | PeminatanController | FR-45, FR-46 |
+| SD-15 | UC-15 | RekapKeuanganQuery, RekapKeuanganExport (unduh langsung) | FR-38 |
+| SD-16 | UC-16 | TrackController, PeminatanController, KelolaTrack, KelolaPeminatan | FR-45, FR-46 |
 | SD-17 | UC-17 | SimpanVersiTarif | FR-47 |
 | SD-18 | UC-18 | AturKuota | FR-48 |
-| SD-19 | UC-19 | DasborKuotaController | FR-49 |
-| SD-20 | UC-20 | PeriodeController | FR-50 |
+| SD-19 | UC-19 | KuotaController::dasbor, KuotaQuery | FR-49 |
+| SD-20 | UC-20 | PeriodeController, KelolaPeriode, BukaPeriode | FR-50 |
 | SD-21 | UC-21 | PratinjauRollover, JalankanRollover, TerbitkanTagihan | FR-27, FR-51, FR-52 |
 | SD-22 | UC-22 | BatalkanPeminatan, HitungRefund | FR-39–42 |
 | SD-23 | UC-23 | TetapkanJatuhTempo | FR-57 |
-| SD-24 | UC-24 | KoreksiTagihanController | FR-36 |
-| SD-25 | UC-25 | AkunController, Fortify 2FA | FR-06, FR-07, FR-59 |
+| SD-24 | UC-24 | SuperAdmin/TagihanController, KoreksiLunas | FR-36 |
+| SD-25 | UC-25 | AkunController, KelolaAkunAdmin, AktivasiController, Fortify 2FA | FR-06, FR-07, FR-59 |
 | SD-26 | UC-26 | AuditLogController | FR-55, FR-56 |
-| SD-27 | UC-27 | KontenCmsController | FR-10 |
+| SD-27 | UC-27 | CmsController, KelolaKontenCms | FR-10 |
 | SD-28 | UC-28 | BatalkanKedaluwarsa | FR-24 |
-| SD-29 | UC-29 | TutupPeriode, HitungRefund, AuditLogger, BuatArsipPeriode | FR-25, FR-65 |
+| SD-29 | UC-29 | TutupPeriode, AuditLogger, BuatArsipPeriode (tanpa refund, K-42) | FR-25, FR-65 |
 | SD-30 | UC-30 | Perintah terjadwal (termasuk `ekspor:bersihkan`), Notifier | FR-54, FR-57, FR-58, FR-64 |
 | SD-31 | UC-31 | *(Dihapus, K-42)* | — |
 | SD-32 | UC-32 | TerbitkanNpd, Penghitung, TerbitkanTagihan | FR-27, FR-34 |
-| SD-33 | UC-33 | DataPendaftaranQuery, PendaftaranPolicy, EksporDataPendaftaran | FR-63, FR-64 |
-| SD-34 | UC-34 | BuatArsipPeriode, ArsipPeriodePolicy, ArsipPeriodeController | FR-65, FR-66 |
+| SD-33 | UC-33 | DataPendaftaranQuery, scope `untukAdmin()`, EksporDataPendaftaran, job EksporLaporan | FR-63, FR-64 |
+| SD-34 | UC-34 | BuatArsipPeriode, ArsipPeriodeController, *middleware* role | FR-65, FR-66 |
 | SD-35 | UC-35 | RekeningController, KelolaRekening, AuditLogger | FR-67 |
  
 Seluruh 34 *use case* memiliki satu sequence diagram.
@@ -1770,7 +1770,7 @@ Seluruh 34 *use case* memiliki satu sequence diagram.
  
 | # | Asumsi | Bagian | Status |
 |---|---|---|---|
-| A-50 | Nama rute web dan nama controller yang tidak tercantum di Dokumen Arsitektur (mis. `/admin/refund/{id}/selesai`, `KoreksiTagihanController`, `AturKuota`, `SimpanVersiTarif`) bersifat ilustratif dan dapat disesuaikan saat implementasi tanpa mengubah urutan interaksi. | Seluruh SD | Disetujui (K-35) |
+| A-50 | Nama rute web dan nama controller yang tidak tercantum di Dokumen Arsitektur (mis. `/admin/refund/{id}/selesai`, `KoreksiTagihanController`, `AturKuota`, `SimpanVersiTarif`) bersifat ilustratif dan dapat disesuaikan saat implementasi tanpa mengubah urutan interaksi. | Seluruh SD | Disetujui (K-35). Per 02-12-2026 nama *participant* dan tabel Keterlacakan sudah memakai kelas yang ada di kode (mis. `SuperAdmin/TagihanController::koreksi`, `KuotaController::dasbor`, `CmsController`, `PublikController`); kelas Policy yang tidak dibuat diganti *middleware* role / cek pemilik di *controller* |
 | A-51 | *Rollover* dijalankan sebagai *job* antrean (`JalankanRollover`), sehingga Super Admin langsung menerima respons "sedang diproses" dan hasilnya dikirim melalui notifikasi. | SD-21 | Disetujui (K-35) |
 | A-57 | Nomor pendaftaran `PV-{TAHUN}-{6 digit}` dibangkitkan `NomorPendaftaranGenerator` di dalam `SimpanDraf` saat Draf pertama kali disimpan, dengan penghitung per tahun yang dikunci (BR-68). | SD-05 | Disetujui (K-37) |
 | A-58 | Ekspor data pendaftaran hanya untuk Admin SILAU dan Super Admin (BR-67). | SD-33 | Disetujui (K-37) |

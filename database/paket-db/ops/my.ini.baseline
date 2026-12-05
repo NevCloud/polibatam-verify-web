@@ -18,6 +18,12 @@ general_log                = OFF                ; BL-19
 log_bin                    = mysql-bin          ; BL-20
 binlog_expire_logs_seconds = 604800             ; BL-20 (7 hari)
 log_bin_trust_function_creators = ON            ; agar pv_migrator dapat CREATE TRIGGER saat binlog aktif
+shared_memory              = ON                 ; Windows: jalur login darurat root@localhost (mysql -u root -p --protocol=MEMORY) setelah skip_name_resolve aktif
+
+; Laragon/Windows: tambahkan juga di bagian [client] (bukan [mysqld]).
+; Tanpa ini, klien tanpa -h memakai shared memory sebagai @localhost dan login pv_* (host 127.0.0.1) ditolak.
+; [client]
+; protocol                 = TCP
 
 ; Produksi, bila server aplikasi & DB terpisah (BL-17):
 ; require_secure_transport = ON

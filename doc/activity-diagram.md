@@ -284,7 +284,7 @@ if (Jenis tagihan?) then (formulir)
   endif
   partition "Satu transaksi (UC-32)" {
     :Status tagihan = Lunas;
-    :Bangkitkan NPD unik\nMC-{TAHUN}-{KODE_PEMINATAN}-{NO_URUT};
+    :Bangkitkan NPD unik dari format_npd\n(bawaan MC-{KODE_PEMINATAN}-{TAHUN}-{URUT4});
     :Buat Peserta Didik, status Belum Aktif Semester 1;
     :Status pendaftaran = NPD Terbit,\nrole akun = Peserta Didik;
     :Terbitkan tagihan Semester 1;
