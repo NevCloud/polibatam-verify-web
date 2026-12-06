@@ -45,14 +45,14 @@ Disusun berdasarkan K-29, K-30, K-33, **K-41**, BR-59–BR-61, BR-66, BR-72, BR-
  
 | ID | Layar | Isi utama | API v1 | FR / BR |
 |---|---|---|---|---|
-| HM-08 | Dashboard Admin SILAU | Kartu sapaan, banner jumlah menunggu, 4 kartu ringkasan (total diajukan, menunggu, revisi masuk, Daftar Tunggu), tombol Fast Verify, sisa kuota terendah | `/dasbor/ringkasan` | FR-18, FR-19 |
+| HM-08 | Dashboard Admin SILAU | Kartu sapaan, banner jumlah menunggu, 4 kartu ringkasan (total diajukan, menunggu, revisi masuk, Masuk Kuota), tombol Fast Verify (Daftar Tunggu & sisa kuota ditiadakan, K-42) | `/dasbor/ringkasan` | FR-18, FR-19 |
 | HM-09 | Antrean pendaftaran | Pencarian, filter Status & Peminatan, tombol Fast Verify, item: nama, nomor, peminatan, tanggal, badge Diajukan / Revisi masuk | `GET /verifikasi-berkas` | FR-18, BR-64 |
 | HM-10 | Filter antrean | *Bottom sheet*: jenis antrean, periode, track, peminatan | `GET /verifikasi-berkas?…` | FR-18 |
 | HM-11 | Detail verifikasi berkas | Identitas, status ganda (Berkas · Kuota peminatan), Data Formulir (NIK tersamar), miniatur dokumen + status, Riwayat Keputusan, tombol Selesaikan verifikasi | `GET /verifikasi-berkas/{id}` | FR-19, FR-20, BR-62 |
 | HM-12 | Periksa dokumen | Penampil berkas (zoom, tanpa simpan), *checklist* kriteria, Tolak · Valid | `GET /berkas/{id}/tautan`, `PUT …/dokumen/{dokumen_id}` | FR-19, FR-20 |
 | HM-13 | Form penolakan dokumen | *Bottom sheet*: kriteria tidak terpenuhi (otomatis tercentang) + catatan; Simpan Penolakan | `PUT …/dokumen/{dokumen_id}` | FR-20, BR-13 |
 | HM-14 | Validasi alasan kosong | Galat "Pilih minimal satu alasan atau isi catatan" | — (validasi klien + 422) | BR-13 |
-| HM-15 | Konfirmasi selesaikan | Dialog ringkasan per dokumen dan hasil (Perlu Revisi / Masuk Kuota / Daftar Tunggu) | `POST /verifikasi-berkas/{id}/selesai` | FR-21, FR-22, BR-17 |
+| HM-15 | Konfirmasi selesaikan | Dialog ringkasan per dokumen dan hasil (Perlu Revisi / Masuk Kuota) | `POST /verifikasi-berkas/{id}/selesai` | FR-21, BR-17 |
 | HM-16 | Hasil tersimpan | *Toast* sukses, status berkas baru, riwayat keputusan diperbarui | — | FR-21, FR-53 |
  
 ## 3. Admin SILAU — Fast Verify per Dokumen
@@ -113,7 +113,7 @@ Setiap simpan keputusan: 409 → dialog konflik → muat ulang
  
 | Desain tim | Versi dokumen | Alasan |
 |---|---|---|
-| Terima / Revisi / Tolak untuk seluruh pendaftaran | Valid / Ditolak per dokumen, lalu Selesaikan → sistem menetapkan Perlu Revisi / Masuk Kuota / Daftar Tunggu | FR-20, FR-21, BR-17 |
+| Terima / Revisi / Tolak untuk seluruh pendaftaran | Valid / Ditolak per dokumen, lalu Selesaikan → sistem menetapkan Perlu Revisi / Masuk Kuota | FR-20, FR-21, BR-17 |
 | Fast Verify per pendaftar | Per dokumen (berkas) dan per tagihan (pembayaran), dengan *checklist* & alasan wajib | BR-13, BR-74 |
 | Refund, filter & ekspor di dashboard Keuangan | Hanya di web | K-30 |
 | Ubah kata sandi di Profil | Di web | K-41 |

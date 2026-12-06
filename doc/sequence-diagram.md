@@ -56,10 +56,11 @@ Disusun **per use case scenario** (UC-01 s.d. UC-34) berdasarkan *Use Case Scena
 | SD-28 | Membatalkan pendaftaran kedaluwarsa | Penjadwal Sistem | — |
 | SD-29 | Menutup periode pendaftaran (termasuk Draf & arsip) | Penjadwal Sistem | — |
 | SD-30 | Mengirim pengingat, peringatan & membersihkan ekspor | Penjadwal Sistem | — |
-| SD-31 | Mempromosikan Daftar Tunggu (*included*) | Sistem | — |
+| SD-31 | *(Dihapus, K-42)* Mempromosikan Daftar Tunggu | — | — |
 | SD-32 | Menerbitkan NPD & tagihan Semester 1 (*included*) | Sistem | — |
 | SD-33 | Melihat & mengekspor data pendaftaran | Admin | Web |
 | SD-34 | Membuat & mengunduh arsip periode | Sistem, Admin SILAU / Super Admin | Web |
+| SD-35 | Mengelola rekening institusi | Admin Keuangan, Super Admin | Web |
  
 ---
  
@@ -89,13 +90,13 @@ alt A1: tidak ada periode dibuka
   Q --> C : jadwal, daftar kosong
   C --> UI : Tampilkan jadwal, tombol daftar nonaktif
 else periode dibuka
-  Q -> DB : Peminatan aktif + kuota (peminatan_periodes)
-  DB --> Q : daftar peminatan, kuota_maks, slot_terpakai
+  Q -> DB : Peminatan aktif yang dibuka pada periode (peminatan_periodes berjalan)
+  DB --> Q : daftar peminatan (tanpa data kuota, BR-75)
   loop setiap peminatan
     Q -> TR : resolve(formulir & semester 1..D, hari ini)
     TR --> Q : tarif berlaku
   end
-  Q --> C : katalog (label "Kuota Penuh – Daftar Tunggu" jika slot penuh)
+  Q --> C : katalog (durasi, tarif formulir & semester; tanpa kuota, K-42)
   C --> UI : Tampilkan katalog, tombol daftar aktif
 end
 UI --> P : Katalog peminatan
@@ -278,9 +279,6 @@ C -> DB : Cek periode dibuka & pendaftaran aktif milik akun
 alt E2: sudah ada pendaftaran aktif di periode ini
   C --> UI : Tolak pembuatan pendaftaran baru
 else
-  opt A1: kuota maksimum penuh
-    C --> UI : Info: akan masuk Daftar Tunggu setelah berkas valid
-  end
   P -> UI : Isi formulir (nama, NIK, TTL, jenis kelamin,\nno. HP, alamat, asal sekolah, tahun lulus)
   UI -> C : POST /pendaftaran (simpan Draf)
   C -> SD : handle(user, peminatan_periode, data)
@@ -314,12 +312,17 @@ else
     else tarif tersedia
       group Transaksi DB
         AF -> PD : ajukan() → Diajukan, catat waktu_pengajuan, kunci peminatan
-        AF -> TT : formulir(pendaftaran)
+      end
+      AF -> TT : event FormulirDiajukan (after commit)\n→ listener TerbitkanTagihanFormulir → formulir(pendaftaran)
+      alt E4: belum ada rekening institusi aktif (formulir)
+        TT -> N : peringatan ke Admin Keuangan & Super Admin (BR-71)
+        note right of TT : Tagihan tidak terbit (A-87: terbit otomatis\nsaat rekening jenis itu diaktifkan)
+      else rekening aktif
         TT -> KU : generate(nominal_dasar)
         KU --> TT : kode unik acak 001–999
-        TT -> DB : INSERT tagihans (kode referensi, nominal_total)
+        TT -> DB : INSERT tagihans (kode referensi, nominal_total,\nrekening_institusi_id + snapshot bank/nomor/atas nama)
+        TT -> N : instruksi pembayaran
       end
-      AF -> N : instruksi pembayaran (after commit)
       C --> UI : Status Diajukan + detail tagihan formulir
     end
   end
@@ -433,12 +436,12 @@ C -> DB : Pendaftaran, peserta didik, notifikasi milik akun
 DB --> C : data
 alt A2: sudah Peserta Didik
   C --> UI : NPD + status semester\n(Belum Aktif / Aktif / Tertahan / Selesai / Dibatalkan)
-else A1: Tidak Tertampung atau Dibatalkan
+else A1: Dibatalkan
   C --> UI : Penjelasan status + instruksi refund (jika ada)
 else A3: masih Draf
   C --> UI : Tracker tahap 1 berjalan + tanggal tutup periode\n+ pengingat Draf dibatalkan bila tidak diajukan
 else proses berjalan
-  C --> UI : Progress tracker: Diajukan → Verifikasi Berkas →\nMasuk Kuota / Daftar Tunggu (nomor urut) →\nVerifikasi Pembayaran → NPD Terbit
+  C --> UI : Progress tracker: Diajukan → Verifikasi Berkas →\nMasuk Kuota →\nVerifikasi Pembayaran → NPD Terbit
 end
 UI --> P : Dasbor + daftar notifikasi in-app
 P -> UI : Buka notifikasi
@@ -487,7 +490,7 @@ end
  
 ## SD-10 — Mengunggah Bukti Pembayaran
  
-**UC-10** · FR-29, FR-30 · BR-36, BR-37
+**UC-10** · FR-29, FR-30 · BR-36, BR-37, BR-72
  
 ```plantuml
 @startuml
@@ -495,15 +498,19 @@ title SD-10 Mengunggah Bukti Pembayaran
 autonumber
 actor "Calon Peserta / Peserta Didik" as P
 boundary "Web (Blade)" as UI
-control "BuktiPembayaranController" as C
+control "TagihanController\n+ UnggahBuktiRequest" as C
 control "UnggahBukti" as UB
 participant "Penyimpanan File\n(disk private)" as FS
 entity "Tagihan" as T
 database "MySQL" as DB
  
-P -> UI : Pilih tagihan, unggah bukti transfer
+P -> UI : Pilih tagihan, unggah bukti transfer +\ndata pengiriman (tanggal, nominal, bank, nama pengirim)
 UI -> C : POST /tagihan/{kode_referensi}/bukti
-C -> UB : handle(tagihan, file)
+C -> C : validasi berkas (magic bytes, ukuran) &\ndata pengiriman wajib (BR-72)
+alt E3: data pengiriman tidak lengkap / tanggal > hari ini
+  C --> UI : 422 pesan per isian
+end
+C -> UB : handle(tagihan, file, dataPengiriman)
 UB -> T : bisaUnggahBukti()?
 alt E2: status Menunggu Verifikasi atau Lunas
   UB --> C : Tolak
@@ -517,9 +524,12 @@ else Belum Bayar atau Ditolak
   else hash baru
     group Transaksi DB
       UB -> FS : simpan file (nama acak)
-      UB -> DB : INSERT bukti_pembayarans
+      UB -> DB : INSERT bukti_pembayarans (+ data pengiriman)
       UB -> T : tandaiMenungguVerifikasi()
       T -> DB : UPDATE tagihans
+    end
+    opt A1: nominal transfer ≠ nominal tagihan
+      C --> UI : Peringatan selisih (bukti tetap terkirim)
     end
     C --> UI : Status Menunggu Verifikasi
     note right of DB : Tagihan masuk antrean Admin Keuangan\n(web dan mobile)
@@ -579,7 +589,7 @@ boundary "Web / Aplikasi Mobile" as UI
 control "VerifikasiBerkasController\n(Web / Api\\V1)" as C
 control "VerifikasiDokumen" as VD
 control "CekVersiData" as CV
-control "TempatkanKuota" as TK
+control "SelesaikanVerifikasi" as SV
 control "AuditLogger" as AL
 database "MySQL" as DB
 queue "Notifier" as N
@@ -590,7 +600,7 @@ C -> DB : Pendaftaran Diajukan (tanpa Draf), urut waktu_pengajuan
 C --> UI : Antrean (NIK tersamar, tanpa aksi massal)
 A -> UI : Pilih pendaftaran
 UI -> C : GET /verifikasi-berkas/{pendaftaran_id}
-C -> DB : Data pendaftar, dokumen, checklist, sisa kuota
+C -> DB : Data pendaftar, dokumen, checklist,\nkuota minimum & NPD Terbit (info admin)
 C --> UI : Detail + tautan dokumen bertanda tangan (≤ 15 menit)
  
 loop setiap dokumen
@@ -623,20 +633,15 @@ else A1: ada dokumen Ditolak
   VD -> N : alasan per dokumen ke pendaftar
   C --> UI : Status Perlu Revisi
 else semua dokumen wajib Valid
-  VD -> TK : handle(pendaftaran)
-  group Transaksi DB + lockForUpdate
-    TK -> DB : SELECT peminatan_periodes FOR UPDATE
-    alt slot_terpakai < kuota_maks
-      TK -> DB : status = Masuk Kuota, waktu_masuk_kuota,\nslot_terpakai + 1
-    else E3: slot penuh
-      TK -> DB : status = Daftar Tunggu, nomor_urut_tunggu (FIFO)
-    end
+  VD -> SV : handle(pendaftaran)
+  group Transaksi DB + lockForUpdate (baris pendaftaran)
+    SV -> DB : status = Masuk Kuota, waktu_masuk_kuota\n(tanpa kuota maksimum, K-42)
   end
-  VD -> AL : catat
-  VD -> N : status baru ke pendaftar
-  C --> UI : Status Masuk Kuota atau Daftar Tunggu
+  SV -> AL : catat
+  SV -> N : status baru ke pendaftar
+  C --> UI : Status Masuk Kuota
 end
-note over C, VD : E4: tidak ada endpoint keputusan massal (BR-66)
+note over C, VD : E4: tidak ada endpoint keputusan massal (BR-66).\nFast Verify mobile (K-41) memanggil endpoint yang sama\nper dokumen lalu /selesai per pendaftar.
 @enduml
 ```
  
@@ -919,35 +924,32 @@ actor "Admin Track / Super Admin" as A
 boundary "Web (Blade)" as UI
 control "KuotaController" as C
 control "AturKuota" as AK
-control "PromosikanDaftarTunggu" as PDT
 control "AuditLogger" as AL
 entity "PeminatanPeriode" as PP
 database "MySQL" as DB
  
-A -> UI : Pilih periode & peminatan, isi kuota min/maks
-UI -> C : PUT /admin/kuota/{peminatan_periode_id}
-C -> AK : handle(pp, min, maks, alasan)
-alt 0 ≤ min ≤ maks tidak terpenuhi
+A -> UI : Pilih periode, isi kuota minimum per peminatan
+UI -> C : POST /admin/kuota (semua isian, satu transaksi)
+C -> AK : handle(periode, peminatan, min, alasan)
+alt min negatif / bukan bilangan bulat
   AK --> C : 422
 else periode belum dimulai
-  AK -> PP : simpan kuota
-  PP -> DB : UPDATE
+  AK -> PP : simpan kuota minimum
+  PP -> DB : UPDATE / INSERT
+  AK -> AL : catat(ubah_kuota)
   C --> UI : Tersimpan
 else periode berjalan
-  alt E2: kuota minimum diubah oleh Admin Track
-    AK --> C : 403, hanya Super Admin dengan alasan
-  else E1: kuota maks < slot terpakai
-    AK --> C : 422 ditolak
-  else A1: kuota maks dinaikkan dengan alasan
-    group Transaksi DB
-      AK -> PP : tambahKuotaMaks(jumlah, alasan)
-      AK -> PDT : handle(pp)
-      ref over PDT, DB : SD-31 Mempromosikan Daftar Tunggu
-    end
-    AK -> AL : catat(ubah_kuota)
-    C --> UI : Kuota bertambah, Daftar Tunggu dipromosikan
+  alt E2: diubah oleh Admin Track
+    AK --> C : 403, hanya Super Admin (BR-20)
+  else Super Admin tanpa alasan
+    AK --> C : 422 alasan wajib
+  else Super Admin dengan alasan
+    AK -> PP : simpan kuota minimum
+    AK -> AL : catat(ubah_kuota, alasan)
+    C --> UI : Tersimpan
   end
 end
+note right of AK : Tidak ada kuota maksimum maupun\npromosi Daftar Tunggu (K-42)
 @enduml
 ```
  
@@ -968,7 +970,7 @@ database "MySQL" as DB
  
 A -> UI : Buka dasbor kuota
 UI -> C : GET /admin/kuota/dasbor?periode={id}
-C -> DB : Per peminatan: Masuk Kuota, NPD Terbit,\nDaftar Tunggu, kuota min/maks
+C -> DB : Per peminatan: Diajukan, Masuk Kuota, NPD Terbit,\nkuota minimum, penanda (Tercapai/Peringatan/Di bawah minimum)
 DB --> C : data
 loop setiap peminatan
   C -> C : persentase keterisian
@@ -1323,7 +1325,6 @@ autonumber
 participant "Penjadwal Sistem\n(setiap jam)" as S
 control "pendaftaran:batalkan-kedaluwarsa" as CMD
 control "BatalkanKedaluwarsa" as BK
-control "PromosikanDaftarTunggu" as PDT
 database "MySQL" as DB
 queue "Notifier" as N
  
@@ -1335,15 +1336,12 @@ loop setiap pendaftaran kedaluwarsa
   group Transaksi DB + lockForUpdate
     BK -> DB : status pendaftaran = Dibatalkan
     BK -> DB : tagihan formulir = Dibatalkan
-    BK -> DB : slot_terpakai − 1
-    BK -> PDT : handle(peminatan_periode)
-    ref over PDT, DB : SD-31 Mempromosikan Daftar Tunggu
   end
   BK -> N : notifikasi pembatalan
 end
 BK --> CMD : jumlah dibatalkan
 CMD -> DB : catat eksekusi
-note right of CMD : E1: gagal → coba ulang otomatis,\nalert setelah 3 kegagalan berturut-turut
+note right of CMD : Batas = batas_pelunasan_formulir_hari (7).\nE1: gagal → dicatat ke log; alert tim teknis di PN (T-25)
 @enduml
 ```
  
@@ -1360,7 +1358,6 @@ autonumber
 participant "Penjadwal Sistem\n(setiap 15 menit)" as S
 control "periode:tutup" as CMD
 control "TutupPeriode" as TP
-control "HitungRefund" as HR
 control "AuditLogger" as AL
 queue "Job BuatArsipPeriode" as J
 database "MySQL" as DB
@@ -1374,19 +1371,13 @@ else ada periode
   CMD -> TP : handle(periode)
   group Transaksi DB
     TP -> DB : status periode = Ditutup, ditutup_pada
-    TP -> DB : Daftar Tunggu → Tidak Tertampung
-    loop setiap Tidak Tertampung yang sudah membayar formulir
-      TP -> HR : buat(pendaftaran, tidak_tertampung)
-      HR -> DB : INSERT refunds + refund_items
-      note right of HR : A1: rincian dari tagihan Menunggu Verifikasi\nwajib dicocokkan Admin Keuangan (SD-14)
-    end
+    note right of TP : Daftar Tunggu & Tidak Tertampung ditiadakan (K-42);\nrefund hanya dari pembatalan peminatan (SD-22)
   end
   group Transaksi DB per batch (idempoten, BR-65)
     TP -> DB : Draf pada periode ini → Dibatalkan,\nalasan_batal = "Periode pendaftaran ditutup\nsebelum formulir diajukan"
     note right of DB : Draf belum punya tagihan,\ntidak ada pembatalan tagihan maupun refund
   end
   TP -> AL : catat(tutup_periode, batal_draf_periode_ditutup,\njumlah per status)
-  TP -> N : notifikasi Tidak Tertampung + instruksi refund
   TP -> N : notifikasi pemilik Draf yang dibatalkan
   TP -> J : dispatch(periode) — after commit (FR-65)
   ref over J, DB : SD-34 Membuat arsip periode
@@ -1454,7 +1445,9 @@ end
  
 ---
  
-## SD-31 — Mempromosikan Daftar Tunggu *(included)*
+## SD-31 — *(Dihapus, K-42)* Mempromosikan Daftar Tunggu
+
+> Tidak berlaku sejak K-42 (26-11-2026): tidak ada kuota maksimum maupun Daftar Tunggu. Diagram di bawah disimpan sebagai riwayat.
  
 **UC-31** · Dipanggil oleh SD-12, SD-18, SD-28 · FR-22, FR-23 · BR-16, BR-18, BR-19 · NFR-27
  
@@ -1687,6 +1680,48 @@ end
  
 ---
  
+## SD-35 — Mengelola Rekening Institusi
+ 
+**UC-35** · FR-67 · BR-58, BR-70, BR-71 · K-40, A-62
+ 
+```plantuml
+@startuml
+title SD-35 Mengelola Rekening Institusi
+autonumber
+actor "Admin Keuangan / Super Admin" as A
+boundary "Web (Blade)" as UI
+control "RekeningController" as C
+control "KelolaRekening" as KR
+control "AuditLogger" as AL
+database "MySQL" as DB
+ 
+A -> UI : Buka /admin/rekening
+UI -> C : GET /admin/rekening
+C -> DB : Daftar rekening (bank, nomor, atas nama, jenis, status)
+C --> UI : Tabel rekening + formulir tambah/ubah
+A -> UI : Simpan rekening (nomor angka 5–30 digit)
+UI -> C : POST /admin/rekening atau PUT /admin/rekening/{id}
+C -> KR : simpan(data)
+KR -> DB : INSERT / UPDATE rekening_institusis
+KR -> AL : catat(tambah_rekening / ubah_rekening)
+A -> UI : Aktifkan untuk jenis tagihan
+UI -> C : PUT /admin/rekening/{id}/status
+C -> KR : ubahStatus(rekening, aktif)
+group Transaksi DB
+  KR -> DB : nonaktifkan rekening aktif lain pada jenis yang sama
+  KR -> DB : aktifkan rekening ini
+  KR -> AL : catat(aktifkan_rekening / nonaktifkan_rekening)
+end
+opt A-87: ada tagihan tertunda karena rekening belum aktif
+  KR -> DB : terbitkan tagihan jenis itu (TerbitkanTagihan)
+end
+note right of KR : A1: satu rekening boleh aktif untuk dua jenis (A-62).\nE1: tanpa aksi hapus (BR-70).\nTagihan lama tetap memakai snapshot (BR-71).
+C --> UI : Tersimpan
+@enduml
+```
+ 
+---
+ 
 ## Keterlacakan
  
 | SD | UC | Action / Service utama | FR |
@@ -1702,13 +1737,13 @@ end
 | SD-09 | UC-09 | TagihanPolicy | FR-37 |
 | SD-10 | UC-10 | UnggahBukti | FR-29, FR-30 |
 | SD-11 | UC-11 | Refund.isiRekening | FR-43, FR-62 |
-| SD-12 | UC-12 | VerifikasiDokumen, CekVersiData, TempatkanKuota | FR-18–22, FR-60, FR-61 |
+| SD-12 | UC-12 | VerifikasiDokumen, CekVersiData, SelesaikanVerifikasi | FR-18–21, FR-60, FR-61 |
 | SD-13 | UC-13 | VerifikasiPembayaran, CekVersiData, TerbitkanNpd | FR-31–35, FR-60, FR-61 |
 | SD-14 | UC-14 | ProsesRefund | FR-42, FR-44, FR-62 |
 | SD-15 | UC-15 | RekapQuery, EksporLaporan | FR-38 |
 | SD-16 | UC-16 | PeminatanController | FR-45, FR-46 |
 | SD-17 | UC-17 | SimpanVersiTarif | FR-47 |
-| SD-18 | UC-18 | AturKuota, PromosikanDaftarTunggu | FR-48 |
+| SD-18 | UC-18 | AturKuota | FR-48 |
 | SD-19 | UC-19 | DasborKuotaController | FR-49 |
 | SD-20 | UC-20 | PeriodeController | FR-50 |
 | SD-21 | UC-21 | PratinjauRollover, JalankanRollover, TerbitkanTagihan | FR-27, FR-51, FR-52 |
@@ -1718,13 +1753,14 @@ end
 | SD-25 | UC-25 | AkunController, Fortify 2FA | FR-06, FR-07, FR-59 |
 | SD-26 | UC-26 | AuditLogController | FR-55, FR-56 |
 | SD-27 | UC-27 | KontenCmsController | FR-10 |
-| SD-28 | UC-28 | BatalkanKedaluwarsa, PromosikanDaftarTunggu | FR-24 |
+| SD-28 | UC-28 | BatalkanKedaluwarsa | FR-24 |
 | SD-29 | UC-29 | TutupPeriode, HitungRefund, AuditLogger, BuatArsipPeriode | FR-25, FR-65 |
 | SD-30 | UC-30 | Perintah terjadwal (termasuk `ekspor:bersihkan`), Notifier | FR-54, FR-57, FR-58, FR-64 |
-| SD-31 | UC-31 | PromosikanDaftarTunggu | FR-22, FR-23 |
-| SD-32 | UC-32 | TerbitkanNpd, NpdGenerator, TerbitkanTagihan | FR-27, FR-34 |
+| SD-31 | UC-31 | *(Dihapus, K-42)* | — |
+| SD-32 | UC-32 | TerbitkanNpd, Penghitung, TerbitkanTagihan | FR-27, FR-34 |
 | SD-33 | UC-33 | DataPendaftaranQuery, PendaftaranPolicy, EksporDataPendaftaran | FR-63, FR-64 |
 | SD-34 | UC-34 | BuatArsipPeriode, ArsipPeriodePolicy, ArsipPeriodeController | FR-65, FR-66 |
+| SD-35 | UC-35 | RekeningController, KelolaRekening, AuditLogger | FR-67 |
  
 Seluruh 34 *use case* memiliki satu sequence diagram.
  
@@ -1740,4 +1776,4 @@ Seluruh 34 *use case* memiliki satu sequence diagram.
 | A-58 | Ekspor data pendaftaran hanya untuk Admin SILAU dan Super Admin (BR-67). | SD-33 | Disetujui (K-37) |
 | A-59 | File ekspor dan tautannya berlaku 24 jam, dibersihkan `ekspor:bersihkan` setiap jam (BR-67). | SD-30, SD-33 | Disetujui (K-38) |
 | A-60 | Arsip periode dibuat job `BuatArsipPeriode` setelah penutupan dan disimpan permanen (BR-69). | SD-29, SD-34 | Disetujui (K-38) |
-| A-61 | `[ASUMSI]` Arsip berformat `.xlsx` saja dengan status per waktu penutupan. | SD-34 | Menunggu konfirmasi |
+| A-61 | Arsip berformat `.xlsx` saja dengan status per waktu penutupan. | SD-34 | Disetujui (30-11-2026) |

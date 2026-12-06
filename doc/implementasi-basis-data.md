@@ -39,7 +39,7 @@ Jalankan dari **Terminal Laragon** di folder paket. `mysql` = `C:\laragon\bin\my
 | 0 | Terapkan baseline: tempel `ops/my.ini.baseline` ke `my.ini` **tetapi baris `skip_name_resolve` dikomentari dulu**, buat folder `C:/laragon/data/mysql-secure`, restart MySQL | Menu Laragon → MySQL → my.ini |
 | 1 | Ganti semua `<RAHASIA_...>` di `00_provisioning_akun.sql` dengan password acak ≥ 24 karakter (huruf besar, kecil, angka, simbol) | — |
 | 2 | Provisioning sebagai root | `mysql -u root < sql/00_provisioning_akun.sql` |
-| 3 | Skema, VIEW, trigger, seed sebagai migrator | `mysql -h 127.0.0.1 -u pv_migrator -p polibatam_verify < sql/01_skema_tabel.sql` lalu `02`, `03`, `04` |
+| 3 | Skema, VIEW, trigger, seed sebagai migrator | `php artisan migrate --database=mysql_migrator` lalu `php artisan db:seed` (migration `000001`–`000008` menjalankan `01`, `02`, `03`, `01b`, `01c` + `02`, `01d`, `02` (T-35), lalu parameter pengingat; seeder menjalankan `04`). Alternatif manual dengan urutan berkas yang sama memakai `mysql … < sql/<berkas>` |
 | 4 | GRANT & kunci migrator sebagai DBA | `mysql -h 127.0.0.1 -u pv_dba -p < sql/05_grants_dan_kunci.sql` |
 | 5 | Data dummy (lokal saja) | `mysql -h 127.0.0.1 -u pv_dba -p < sql/06_seed_dummy_lokal.sql` |
 | 6 | Aktifkan `skip_name_resolve = ON`, restart MySQL (lihat Peringatan 1) | my.ini |
@@ -73,11 +73,13 @@ Semua berpassword `Uji12345!`.
 | 2 | silau@polibatam-verify.test | admin_silau |
 | 3 | keuangan@polibatam-verify.test | admin_keuangan |
 | 4 | track@polibatam-verify.test | admin_track |
-| 10, 11 | uji1@contoh.test, uji2@contoh.test | calon_peserta (uji *salting*) |
-| 12 | peserta1@contoh.test | calon_peserta — pendaftaran 45, TG-UJI-0001 |
-| 13 | peserta2@contoh.test | peserta_didik — NPD MC-TRPL-2026-0001 |
-| 14 | peserta3@contoh.test | calon_peserta — Draf PV-2026-000043 |
-| 15 | peserta4@contoh.test | calon_peserta — Diajukan PV-2026-000044 |
+| 10, 11 | uji1@contoh.test, uji2@contoh.test | peserta — Calon Peserta (uji *salting*) |
+| 12 | peserta1@contoh.test | peserta — Calon Peserta, pendaftaran 45, TG-UJI-0001 |
+| 13 | peserta2@contoh.test | peserta — Peserta Didik, NPD MC-TRPL-2026-0001 |
+| 14 | peserta3@contoh.test | peserta — Calon Peserta, Draf PV-2026-000043 |
+| 15 | peserta4@contoh.test | peserta — Calon Peserta, Diajukan PV-2026-000044 |
+
+Satu *role* `peserta` untuk Calon Peserta dan Peserta Didik; label Peserta Didik berasal dari adanya baris `peserta_didiks` (A-72).
  
 Akun admin belum punya TOTP; Fortify meminta pengaturan 2FA saat login pertama (K-33). NIK dan nomor rekening sengaja `NULL` karena *ciphertext*-nya harus dibuat aplikasi dengan `APP_KEY`.
  
@@ -133,9 +135,15 @@ Produksi: Super Admin pertama dibuat lewat *seeder*/perintah Laravel dengan pass
 | P-06 | CHECK constraint (kuota, kode unik, total tagihan, alasan tolak, format nomor, ukuran file, dll.) | Pengaman terakhir bila aplikasi *bug* | ERD §3 |
 | P-07 | `SHOW GRANTS` dipindah ke `uji/01` (dijalankan root) | `pv_dba` sengaja tanpa akses `mysql.*`, sehingga tidak bisa `SHOW GRANTS FOR` akun lain | Keamanan §5.4 |
 | P-08 | Penguncian `pv_migrator` dilakukan `pv_dba` di akhir langkah 05 | Migrator harus terbuka selama 01–04 | Keamanan §3.2 |
-| P-09 | 6 *role* spatie (`calon_peserta` dan `peserta_didik` terpisah) + 26 *permission* `[ASUMSI]` | Sesuai enum `Role` di Class Diagram dan BR-06 | — |
+| P-09 | ~~6 *role*~~ → **5 *role*** spatie (`peserta`, `admin_silau`, `admin_keuangan`, `admin_track`, `super_admin`) + *permission* `[ASUMSI]` | Keputusan A-72 (25-11-2026): Calon Peserta/Peserta Didik dibedakan dari data NPD, bukan *role* | BR-06, A-72 |
 | P-10 | Penghitung `urut_npd_{tahun}` di `pengaturans` | Dibutuhkan CC-07 | ERD §3.19 |
 | P-11 | `pv_backup` diberi `EVENT` | `mysqldump` memeriksa *event*; mencegah peringatan | Keamanan §3.2 |
+| P-12 | `01b_rekening_institusi.sql` (tabel `rekening_institusis`, migration `000004`) | SRS §4.7, BR-70–72, FR-67 belum punya tabel (T-16) | ERD §3.22 |
+| P-13 | `01c_hapus_kuota_maksimum.sql` (migration `000005`): hapus `kuota_maks`, `slot_terpakai`, `nomor_urut_tunggu`, CHECK kuota; `refunds.sebab` tanpa `tidak_tertampung`; VIEW dibuat ulang | Keputusan K-42 (T-23) | ERD §3.6, §3.9, §3.16 |
+| P-14 | `01d_tagihan_snapshot_pengiriman.sql` (migration `000006`): `tagihans.rekening_institusi_id` + *snapshot* rekening; data pengiriman di `bukti_pembayarans` | BR-71, BR-72 (K-40) | ERD §3.14, §3.15 |
+| P-15 | `pv_app` diberi DELETE pada `tracks`, `peminatans`, `peminatan_periodes` | Hapus data master yang belum pernah dipakai (A-93, BR-53) | Keamanan §5.2 |
+| P-16 | `02_view.sql`: `v_data_pendaftaran` juga mensyaratkan `waktu_pengajuan IS NOT NULL` (migration `2026_11_30_000007`) | Draf yang dibatalkan saat penutupan tetap tak terlihat admin (T-35) | ERD §5, Keamanan §7.2 |
+| P-17 | `pv_app` diberi INSERT, UPDATE pada `kriteria_checklists`; parameter `pengingat_tagihan_hari` (migration `2026_11_30_000008`) | HW-48 & pengingat tagihan P12 (T-37) | Keamanan §5.2, ERD §3.19 |
  
 ---
  
@@ -151,7 +159,7 @@ Diuji di MySQL 8.0.46 (Linux, `SET_ANY_DEFINER` diganti `SET_USER_ID`) pada 22 N
 | TST-14..17 (hash & salting) | Lulus: `$2y$12$`, panjang 60, `hash_identik = 0`, `bukan_bcrypt = 0` |
 | TST-23, TST-24 (COMMIT/ROLLBACK) | Lulus: semua tabel kembali setelah `ROLLBACK`; berubah setelah `COMMIT` |
 | TST-35 & trigger lain | Lulus: `ERROR 1644` untuk UPDATE/DELETE audit, ubah NPD, ubah nomor, ubah/hapus arsip tersedia |
-| CC-01/03/04 (pengaman DB) | Lulus: `chk_kuota_slot`, UNIQUE kode unik terbuka (kode lama boleh dipakai lagi setelah lunas), UNIQUE `refund_items.tagihan_id` |
+| CC-01/03/04 (pengaman DB) | Lulus: UNIQUE `nomor_pendaftaran` + penghitung FOR UPDATE (CC-01 baru; `chk_kuota_slot` dihapus K-42), UNIQUE kode unik terbuka (kode lama boleh dipakai lagi setelah lunas), UNIQUE `refund_items.tagihan_id` |
 | Backup `pv_backup` → restore `pv_dba` (TST-37..39) | Lulus: jumlah baris & `CHECKSUM TABLE` sama, 6 trigger & 4 VIEW terpulihkan dan aktif |
  
 Butir baseline yang bergantung `my.ini` (BL-06, BL-11, BL-14, BL-20, dll.) harus dicek ulang di Laragon Anda dengan `uji/01`.

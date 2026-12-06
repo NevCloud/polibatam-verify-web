@@ -148,19 +148,22 @@ Uji wajib untuk K-38: file ekspor terhapus setelah 24 jam tanpa menyentuh *disk*
 ```text
 app/
 ├── Actions/                 # satu aksi bisnis = satu kelas
-│   ├── Pendaftaran/         # SimpanDraf, AjukanFormulir, VerifikasiDokumen, EksporDataPendaftaran, ...
-│   ├── Kuota/               # TempatkanKuota, PromosikanDaftarTunggu, ...
-│   ├── Periode/             # TutupPeriode (Daftar Tunggu + Draf)
-│   ├── Arsip/               # UnduhArsipPeriode, BersihkanEkspor
-│   ├── Tagihan/             # TerbitkanTagihan, VerifikasiPembayaran, TerbitkanNpd, ...
-│   ├── Refund/
-│   └── Rollover/
-├── Queries/                 # KatalogQuery, DataPendaftaranQuery, RekapQuery
-├── Services/                # KodeUnikGenerator, NpdGenerator, NomorPendaftaranGenerator, TarifResolver, AuditLogger, NikHasher
+│   ├── Akun/                # PeriksaKredensial, CekKodeDuaFaktor, MasukMobile, KelolaAkunAdmin, ...
+│   ├── Pendaftaran/         # PilihPeminatan, SimpanDraf, AjukanFormulir, VerifikasiDokumen, SelesaikanVerifikasi, BatalkanKedaluwarsa
+│   ├── Kuota/               # AturKuota, BatalkanPeminatan (tanpa kuota maksimum, K-42)
+│   ├── Periode/             # KelolaPeriode, BukaPeriode, TutupPeriode (Draf → Dibatalkan)
+│   ├── Arsip/               # EksporDataPendaftaran, BuatArsipPeriode
+│   ├── Tagihan/             # TerbitkanTagihan, UnggahBukti, VerifikasiPembayaran, TerbitkanNpd, KoreksiLunas, KelolaRekening, ...
+│   ├── Refund/              # HitungRefund, ProsesRefund
+│   ├── Rollover/            # PratinjauRollover, JalankanRollover
+│   ├── Master/, Cms/        # KelolaTrack, KelolaPeminatan, KelolaKontenCms
+│   └── Pengaturan/          # UbahPengaturan, KelolaKriteria
+├── Queries/                 # KatalogQuery, AntreanVerifikasiQuery, AntreanPembayaranQuery, DataPendaftaranQuery, KuotaQuery, RekapKeuanganQuery
+├── Services/                # AuditLogger, NikHasher, KodeUnikGenerator, NomorPendaftaranGenerator, Penghitung, TarifResolver, Pengaturan, Notifier, CekVersiData
 ├── States/                  # state machine per entitas
 ├── Models/
 ├── Policies/                # TagihanPolicy, PendaftaranPolicy, ArsipPeriodePolicy, ...
-├── Jobs/                    # KirimNotifikasi, EksporLaporan, EksporDataPendaftaran, BuatArsipPeriode, JalankanRollover
+├── Jobs/                    # EksporLaporan, BuatArsipPeriode, JalankanRollover (email notifikasi = Notification antrean)
 ├── Console/Commands/        # perintah terjadwal
 ├── Http/
 │   ├── Controllers/
@@ -182,7 +185,7 @@ routes/{web.php, api.php, console.php}
 | Akun & Akses (FR-01–07) | Fortify, Sanctum, `spatie/permission` |
 | Informasi Publik (FR-08–10) | `KatalogQuery`, `KontenCms` |
 | Pendaftaran (FR-11–17) | `SimpanDraf`, `NomorPendaftaranGenerator`, `AjukanFormulir`, `UnggahDokumen` |
-| Verifikasi Berkas (FR-18–25) | `VerifikasiDokumen`, `TempatkanKuota`, `PromosikanDaftarTunggu`, `BatalkanKedaluwarsa`, `TutupPeriode` |
+| Verifikasi Berkas (FR-18–25) | `VerifikasiDokumen`, `SelesaikanVerifikasi`, `BatalkanKedaluwarsa`, `TutupPeriode` (penempatan kuota & Daftar Tunggu ditiadakan, K-42) |
 | Tagihan & Pembayaran (FR-26–38, FR-57) | `TarifResolver`, `KodeUnikGenerator`, `TerbitkanTagihan`, `UnggahBukti`, `VerifikasiPembayaran`, `TerbitkanNpd`, `TetapkanJatuhTempo` |
 | Kuota & Refund (FR-39–44) | `EvaluasiKuotaMinimum`, `BatalkanPeminatan`, `HitungRefund`, `ProsesRefund` |
 | Data Master (FR-45–49) | CRUD Track/Peminatan, `SimpanVersiTarif`, `AturKuota` |
@@ -289,9 +292,9 @@ Konsekuensi desain:
 | Method | Endpoint | Fungsi | FR |
 |---|---|---|---|
 | GET | `/verifikasi-berkas` | Antrean pendaftaran berstatus Diajukan (tanpa Draf; filter periode, track, peminatan, status; urut terlama) | FR-18 |
-| GET | `/verifikasi-berkas/{pendaftaran_id}` | Detail pendaftar, daftar dokumen + *checklist* per jenis, sisa kuota peminatan | FR-19, FR-20 |
+| GET | `/verifikasi-berkas/{pendaftaran_id}` | Detail pendaftar, daftar dokumen + *checklist* per jenis, kuota minimum & jumlah NPD Terbit peminatan | FR-19, FR-20 |
 | PUT | `/verifikasi-berkas/{pendaftaran_id}/dokumen/{dokumen_id}` | Keputusan Valid/Ditolak per dokumen + hasil *checklist* + alasan (wajib jika Ditolak) | FR-20 |
-| POST | `/verifikasi-berkas/{pendaftaran_id}/selesai` | Menyelesaikan verifikasi → Perlu Revisi / Masuk Kuota / Daftar Tunggu | FR-21, FR-22 |
+| POST | `/verifikasi-berkas/{pendaftaran_id}/selesai` | Menyelesaikan verifikasi → Perlu Revisi / Masuk Kuota | FR-21 |
  
 **Verifikasi pembayaran — Admin Keuangan**
  
@@ -366,7 +369,7 @@ Otorisasi berlapis:
  
 | Akun MySQL | Host | Koneksi Laravel | Fungsi |
 |---|---|---|---|
-| `pv_app` | IP server aplikasi (lokal `127.0.0.1`) | `mysql` (bawaan) | Web, API, *queue*, *scheduler*. Hak per tabel, tanpa DDL dan tanpa `DELETE` tabel domain (termasuk `arsip_periodes`). |
+| `pv_app` | IP server aplikasi (lokal `127.0.0.1`) | `mysql` (bawaan) | Web, API, *queue*, *scheduler*. Hak per tabel, tanpa DDL dan tanpa `DELETE` tabel domain (termasuk `arsip_periodes`), kecuali `tracks`, `peminatans`, `peminatan_periodes` untuk data master yang belum pernah dipakai (A-93). |
 | `pv_report` | IP server aplikasi | `mysql_report` | Dasbor, ekspor laporan, dan pembentukan arsip periode; hanya `SELECT` pada VIEW |
 | `pv_migrator` | IP server aplikasi | `mysql_migrator` | `php artisan migrate --database=mysql_migrator`; dikunci di luar jendela *deploy* |
 | `pv_backup` | Server DB | — | `mysqldump` terjadwal |
@@ -384,27 +387,27 @@ Variabel `.env` tambahan: `NIK_HMAC_KEY`, `DB_MIGRATOR_USERNAME`/`PASSWORD`, `DB
  
 | Perintah | Jadwal (WIB) | Fungsi | Ref |
 |---|---|---|---|
-| `pendaftaran:batalkan-kedaluwarsa` | Setiap jam | Batalkan Masuk Kuota > 7 hari tanpa pelunasan, lepas slot | FR-24, BR-21 |
-| `periode:tutup` | Setiap 15 menit | Tutup periode yang berakhir: Daftar Tunggu → Tidak Tertampung (+ refund), Draf → Dibatalkan (per batch, idempoten), lalu *dispatch* `BuatArsipPeriode` | FR-25, FR-65, BR-22, BR-65, BR-69 |
-| `tagihan:kirim-pengingat` | Harian 07.00 | Pengingat H-7 dan H-1 | FR-54, BR-57 |
-| `rollover:peringatan` | Harian 08.00 | Peringatan *rollover* H-14 | FR-58, BR-44 |
-| `tagihan:cek-tanpa-jatuh-tempo` | Harian 08.00 | Notifikasi Super Admin | FR-57 |
+| `pendaftaran:batalkan-kedaluwarsa` | Setiap jam | Batalkan Masuk Kuota yang tagihan formulirnya belum Lunas > `batas_pelunasan_formulir_hari` (bawaan 7) | FR-24, BR-21 |
+| `periode:buka` | Setiap 15 menit | Buka periode Dijadwalkan yang tanggal mulainya tercapai (P10, A-97) | FR-50, BR-54 |
+| `periode:tutup` | Setiap 15 menit | Tutup periode yang berakhir: Draf → Dibatalkan (idempoten), lalu `PeriodeDitutup` → *job* `BuatArsipPeriode`. Daftar Tunggu/Tidak Tertampung ditiadakan (K-42) | FR-25, FR-65, BR-65, BR-69 |
+| `tagihan:kirim-pengingat` | Harian 07.00 | Pengingat H-N sebelum jatuh tempo (parameter `pengingat_tagihan_hari`, bawaan H-7 & H-1) untuk tagihan Belum Bayar/Ditolak ber-jatuh tempo; satu per tagihan per hari | FR-53, BR-57 |
+| `rollover:peringatan` | Harian 08.00 | Peringatan *rollover* H-`rollover_peringatan_hari` (14), diulang sampai dijalankan atau periode berakhir | FR-58, BR-44 |
+| `tagihan:cek-tanpa-jatuh-tempo` | Harian 07.00 | Notifikasi Super Admin | FR-57 |
 | `audit:verifikasi-hash` | Harian 02.00 | Memastikan *hash chain* utuh | NFR-31 |
-| `ekspor:bersihkan` | Setiap jam | Hapus file di *disk* `ekspor` yang berumur > 24 jam; *disk* `arsip` tidak disentuh | FR-64, BR-67, NFR-50 |
+| `ekspor:bersihkan` | Setiap jam | Hapus file di *disk* `ekspor` yang berumur > `masa_berlaku_ekspor_jam` (24); *disk* `arsip` tidak disentuh | FR-64, BR-67, NFR-50 |
 | `arsip:periksa-integritas` | Bulanan, tanggal 1 pukul 03.00 | Hitung ulang SHA-256 seluruh arsip, perbarui `diperiksa_pada`, peringatkan Super Admin bila ada yang tidak cocok | BR-69, NFR-49 |
 | `backup-db` (skrip cron server DB, di luar Laravel) | Harian 01.00 | `mysqldump` terenkripsi oleh `pv_backup` | NFR-24 |
 | `backup-arsip` (skrip cron server, di luar Laravel) | Harian 01.30 | Salin *disk* `arsip` ke lokasi terpisah (tanpa menghapus salinan lama) | NFR-24 |
  
-Setiap perintah bersifat idempoten, tercatat, dan mengirim *alert* setelah 3 kegagalan berturut-turut (NFR-25).
+Setiap perintah bersifat idempoten dan tercatat di log. *Alert* ke tim teknis setelah 3 kegagalan berturut-turut (NFR-25) belum dibuat: saat ini kegagalan dicatat ke log (`onFailure` di `routes/console.php`) dan dikerjakan bersama monitoring di PN (T-25).
  
 ### 9.2 Antrean (Queue)
  
 | Job | Pemicu | Ref |
 |---|---|---|
-| `KirimNotifikasi` | Setiap perubahan status | FR-53, NFR-26 |
-| `EksporLaporan` | Ekspor rekap keuangan > 10.000 baris | FR-38, NFR-19 |
-| `EksporDataPendaftaran` | Ekspor data pendaftaran > 10.000 baris | FR-64, NFR-19 |
-| `BuatArsipPeriode` | Penutupan periode (`periode:tutup`) atau Super Admin memicu ulang arsip Gagal; maksimal 3 percobaan dengan jeda bertahap [ASUMSI] | FR-65, NFR-25 |
+| Notifikasi email (`Pemberitahuan`, kanal `mail`) | Setiap perubahan status lewat `Notifier`; in-app ditulis langsung, email lewat antrean (3 percobaan) | FR-53, NFR-26 |
+| `EksporLaporan` | Ekspor data pendaftaran > 10.000 baris; tautan dikirim lewat notifikasi. Ekspor rekap keuangan (FR-38) masih sinkron (T-26) | FR-64, NFR-19 |
+| `BuatArsipPeriode` | Event `PeriodeDitutup` (dari `periode:tutup`) atau Super Admin memicu ulang arsip Gagal; maksimal 3 percobaan, jeda 60 s & 300 s (A-61 disetujui) | FR-65, NFR-25 |
 | `JalankanRollover` | Super Admin mengeksekusi *rollover* (atomik dalam satu transaksi) | FR-52, NFR-18 |
  
 ---
@@ -487,4 +490,4 @@ lib/
 | A-58 | Ekspor data pendaftaran hanya untuk Admin SILAU dan Super Admin, hanya di web. | §5, §6.5, §7 | Disetujui (K-37) |
 | A-59 | File ekspor dan tautannya berlaku 24 jam, dibersihkan `ekspor:bersihkan` setiap jam. | §3.2, §9.1 | Disetujui (K-38) |
 | A-60 | Arsip periode permanen di *disk* `arsip` terpisah, *write-once*, ikut *backup* ke lokasi terpisah. | §3.2, §8, §9 | Disetujui (K-38) |
-| A-61 | `[ASUMSI]` Arsip berformat `.xlsx` saja; `BuatArsipPeriode` maksimal 3 percobaan. | §9.2 | Menunggu konfirmasi |
+| A-61 | Arsip berformat `.xlsx` saja; `BuatArsipPeriode` maksimal 3 percobaan. | §9.2 | Disetujui (30-11-2026) |

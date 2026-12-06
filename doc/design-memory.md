@@ -122,9 +122,9 @@
 | | `Diajukan` | Warning |
 | | `Perlu Revisi` | Error |
 | | `Masuk Kuota` | Success |
-| | `Daftar Tunggu` | Warning (tampilkan nomor urut, mis. `Daftar Tunggu · #3`) |
+| | ~~`Daftar Tunggu`~~ | *(Dihapus, K-42)* |
 | | `NPD Terbit` | Success |
-| | `Tidak Tertampung` | Error |
+| | ~~`Tidak Tertampung`~~ | *(Dihapus, K-42)* |
 | | `Dibatalkan` | Error |
 | Dokumen | `Menunggu Verifikasi` / `Valid` / `Ditolak` | Warning / Success / Error |
 | Tagihan | `Belum Bayar` / `Menunggu Verifikasi` / `Ditolak` / `Lunas` / `Dibatalkan` | Netral / Warning / Error / Success / Error |
@@ -146,10 +146,10 @@
 Dipakai **identik** di stepper landing dan dashboard peserta:
 1. **Formulir Diajukan** — lengkapi biodata, pilih track & peminatan, unggah berkas wajib, ajukan.
 2. **Verifikasi Berkas** — Admin SILAU memeriksa dokumen (bisa kembali ke Perlu Revisi).
-3. **Masuk Kuota / Daftar Tunggu** — penempatan kuota otomatis.
+3. **Masuk Kuota** — semua dokumen wajib Valid (tanpa kuota maksimum, K-42).
 4. **Verifikasi Pembayaran Formulir** — bayar tagihan formulir, unggah bukti, diverifikasi Admin Keuangan.
 5. **NPD Terbit** — akun menjadi Peserta Didik, tagihan Semester 1 terbit.
-Saat status `Draf`, stepper menyorot tahap 1 sebagai tahap berjalan (belum selesai). Status `Tidak Tertampung` / `Dibatalkan` ditampilkan sebagai banner Error di atas stepper beserta penjelasan.
+Saat status `Draf`, stepper menyorot tahap 1 sebagai tahap berjalan (belum selesai). Status `Dibatalkan` ditampilkan sebagai banner Error di atas stepper beserta penjelasan.
  
 ---
  
@@ -245,7 +245,7 @@ Saat status `Draf`, stepper menyorot tahap 1 sebagai tahap berjalan (belum seles
 | PV-2026-000423 | Dimas Arya Nugroho | Teknik Elektro | Umum | 5 Nov 2026, 13.54 WIB | Diajukan |
 | PV-2026-000422 | Fadli Rahman Hakim | Teknik Mesin | AMTO Basic License | 5 Nov 2026, 13.10 WIB | Perlu Revisi |
 | PV-2026-000421 | Intan Maharani | Teknik Informatika | Rekayasa Multimedia | 5 Nov 2026, 11.05 WIB | Masuk Kuota |
-| PV-2026-000420 | Yoga Firmansyah | Teknik Mesin | Teknik Mesin | 5 Nov 2026, 10.48 WIB | Daftar Tunggu · #3 |
+| PV-2026-000420 | Yoga Firmansyah | Teknik Mesin | Teknik Mesin | 5 Nov 2026, 10.48 WIB | Diajukan |
 | PV-2026-000419 | Aulia Khairunnisa | Manajemen & Bisnis | Administrasi Bisnis | 5 Nov 2026, 10.35 WIB | Dibatalkan |
 | PV-2026-000418 | Rizki Maulana | Teknik Informatika | Rekayasa Perangkat Lunak | 5 Nov 2026, 10.22 WIB | NPD Terbit |
  

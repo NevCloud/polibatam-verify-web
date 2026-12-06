@@ -13,9 +13,9 @@ Disusun berdasarkan *Use Case Scenario* (UC-01 s.d. UC-34), *FR & BR* (FR-01 s.d
 |---|---|---|---|
 | AD-01 | Login dengan 2FA (web & mobile) | Pengguna, Sistem | UC-03 |
 | AD-02 | Pengajuan formulir pendaftaran | Calon Peserta, Sistem | UC-05, UC-06 |
-| AD-03 | Verifikasi berkas & penempatan kuota | Admin SILAU, Sistem | UC-12, UC-31 |
+| AD-03 | Verifikasi berkas → Perlu Revisi / Masuk Kuota (tanpa kuota maksimum, K-42) | Admin SILAU, Sistem | UC-12 |
 | AD-04 | Pembayaran & verifikasi pembayaran (formulir → NPD, semester → aktif) | Pendaftar/Peserta, Admin Keuangan, Sistem | UC-10, UC-13, UC-32 |
-| AD-05 | Pembatalan otomatis 7 hari & promosi Daftar Tunggu | Penjadwal Sistem, Sistem | UC-28, UC-31 |
+| AD-05 | Pembatalan otomatis 7 hari (promosi Daftar Tunggu dihapus, K-42) | Penjadwal Sistem, Sistem | UC-28 |
 | AD-06 | Penutupan periode (termasuk Draf & arsip), evaluasi kuota & pembatalan peminatan | Penjadwal Sistem, Super Admin, Sistem | UC-29, UC-22 |
 | AD-07 | Proses refund | Pendaftar, Admin Keuangan, Sistem | UC-11, UC-14 |
 | AD-08 | *Rollover* semester & jatuh tempo manual | Penjadwal Sistem, Super Admin, Sistem | UC-21, UC-23, UC-30 |
@@ -108,11 +108,6 @@ endif
 |Calon Peserta|
 :Pilih track dan peminatan;
  
-|Sistem|
-if (Kuota maksimum peminatan penuh?) then (ya)
-  :Tampilkan info: pendaftaran akan masuk\nDaftar Tunggu setelah berkas valid;
-endif
- 
 |Calon Peserta|
 :Isi formulir: nama lengkap, NIK, tempat dan tanggal lahir,\njenis kelamin, no. HP, alamat, asal sekolah, tahun lulus;
  
@@ -155,8 +150,12 @@ endif
 partition "Satu transaksi" {
   :Status = Diajukan, catat waktu pengajuan;
   :Kunci pilihan track dan peminatan;
-  :Terbitkan tagihan formulir\n(tarif formulir + kode unik acak 001-999);
 }
+if (Ada rekening institusi aktif untuk tagihan formulir?) then (ya)
+  :Terbitkan tagihan formulir\n(tarif formulir + kode unik acak 001-999,\nsnapshot rekening tujuan, BR-71);
+else (tidak)
+  :Tagihan tidak terbit;\nperingatan ke Admin Keuangan & Super Admin (BR-71);
+endif
 :Kirim notifikasi instruksi pembayaran;
 stop
 @enduml
@@ -164,9 +163,9 @@ stop
  
 ---
  
-## AD-03 — Verifikasi Berkas & Penempatan Kuota
+## AD-03 — Verifikasi Berkas
  
-**Rujukan:** UC-12, UC-31 · FR-18–23, FR-60, FR-61 · BR-13, BR-16–19, BR-61, BR-64, BR-66 · NFR-27
+**Rujukan:** UC-12 · FR-18–21, FR-60, FR-61, FR-69 · BR-13, BR-17, BR-61, BR-64, BR-66, BR-74 · NFR-27 (penempatan kuota & Daftar Tunggu FR-22/23 dihapus, K-42). Di aplikasi mobile, keputusan per dokumen dapat diambil lewat **Fast Verify** (satu kartu = satu dokumen; Valid hanya bila semua kriteria dicentang), dengan aturan, *optimistic locking*, dan *audit log* yang sama (K-41).
  
 ```plantuml
 @startuml
@@ -183,7 +182,7 @@ note right
 end note
  
 |Sistem|
-:Tampilkan data pendaftar, dokumen (tautan 15 menit),\nchecklist per jenis dokumen, sisa kuota;
+:Tampilkan data pendaftar, dokumen (tautan 15 menit),\nchecklist per jenis dokumen,\nkuota minimum & NPD Terbit (info admin);
  
 |Admin SILAU|
 repeat
@@ -211,16 +210,9 @@ if (Ada dokumen Ditolak?) then (ya)
     status kembali Diajukan dan masuk antrean lagi (UC-07).
   end note
 else (tidak)
-  partition "Satu transaksi + kunci baris kuota" {
-    :Kunci baris kuota peminatan-periode;
-    if (Slot terpakai kurang dari kuota maksimum?) then (ya)
-      :Status = Masuk Kuota;
-      :Catat waktu masuk kuota (awal hitungan 7 hari);
-      :Slot terpakai + 1;
-    else (tidak)
-      :Status = Daftar Tunggu;
-      :Beri nomor urut berdasarkan waktu pengajuan (FIFO);
-    endif
+  partition "Satu transaksi + kunci baris pendaftaran" {
+    :Status = Masuk Kuota (tanpa kuota maksimum, K-42);
+    :Catat waktu masuk kuota (awal hitungan 7 hari);
   }
   :Kirim notifikasi status ke pendaftar;
 endif
@@ -242,7 +234,8 @@ title AD-04 Pembayaran dan Verifikasi Pembayaran
 start
 :Lihat tagihan\n(kode referensi, nominal + kode unik);
 :Transfer sesuai nominal total\n(di luar sistem);
-:Pilih tagihan dan unggah bukti transfer;
+:Pilih tagihan (instruksi = snapshot rekening tujuan)\ndan unggah bukti transfer;
+:Isi data pengiriman: tanggal transfer, nominal,\nbank pengirim, nama pengirim (BR-72);
  
 |Sistem|
 if (Status tagihan Belum Bayar atau Ditolak?) then (tidak)
@@ -253,7 +246,10 @@ if (Hash file bukti sudah pernah tercatat?) then (ya)
   :Tolak: "Bukti sudah pernah digunakan";
   stop
 endif
-:Simpan bukti, status tagihan = Menunggu Verifikasi;
+if (Nominal transfer berbeda dari tagihan?) then (ya)
+  :Tampilkan peringatan (bukti tetap dikirim);
+endif
+:Simpan bukti + data pengiriman,\nstatus tagihan = Menunggu Verifikasi;
  
 |Admin Keuangan|
 :Buka antrean verifikasi pembayaran (web atau mobile);
@@ -315,13 +311,13 @@ stop
  
 ---
  
-## AD-05 — Pembatalan Otomatis 7 Hari & Promosi Daftar Tunggu
+## AD-05 — Pembatalan Otomatis 7 Hari
  
-**Rujukan:** UC-28, UC-31 · FR-23, FR-24 · BR-18, BR-19, BR-21 · NFR-25, NFR-27
+**Rujukan:** UC-28 · FR-24 · BR-21 · NFR-25 (promosi Daftar Tunggu FR-23, BR-18, BR-19 dihapus, K-42)
  
 ```plantuml
 @startuml
-title AD-05 Pembatalan Otomatis dan Promosi Daftar Tunggu
+title AD-05 Pembatalan Otomatis Pendaftaran Kedaluwarsa
  
 |Penjadwal Sistem|
 start
@@ -331,30 +327,24 @@ start
 :Cari pendaftaran Masuk Kuota lebih dari 7 hari\ndengan tagihan formulir Belum Bayar atau Ditolak\n(kecuali Menunggu Verifikasi);
  
 while (Masih ada pendaftaran kedaluwarsa?) is (ya)
-  partition "Satu transaksi + kunci baris kuota" {
+  partition "Satu transaksi + kunci baris pendaftaran" {
     :Status pendaftaran = Dibatalkan;
     :Status tagihan formulir = Dibatalkan;
-    :Slot terpakai - 1;
-    if (Ada pendaftar Daftar Tunggu di peminatan-periode ini?) then (ya)
-      :Naikkan pendaftar dengan waktu pengajuan\npaling awal menjadi Masuk Kuota;
-      :Slot terpakai + 1, catat waktu masuk kuota;
-    endif
   }
   :Notifikasi pembatalan ke pendaftar yang dibatalkan;
-  :Notifikasi ke pendaftar yang naik (jika ada);
 endwhile (tidak)
  
 :Catat hasil eksekusi;
 note right
-  Jika proses gagal, dicoba ulang otomatis.
-  Alert ke tim teknis setelah 3 kegagalan berturut-turut.
-  Proses bersifat idempoten.
+  Batas hari = parameter batas_pelunasan_formulir_hari (7).
+  Proses bersifat idempoten; kegagalan dicatat ke log
+  (alert tim teknis dikerjakan di PN, T-25).
 end note
 stop
 @enduml
 ```
  
-Promosi Daftar Tunggu yang sama juga dipicu saat kuota maksimum ditambah (UC-18). Pada kasus itu, sistem menaikkan pendaftar sebanyak slot yang bertambah.
+Promosi Daftar Tunggu tidak berlaku lagi: tidak ada kuota maksimum maupun slot yang dilepas (K-42).
  
 ---
  
@@ -376,8 +366,6 @@ if (Ada periode yang melewati tanggal selesai?) then (tidak)
 endif
 partition "Satu transaksi" {
   :Status periode = Ditutup;
-  :Seluruh Daftar Tunggu = Tidak Tertampung;
-  :Buat refund bagi Tidak Tertampung\nyang sudah membayar formulir;
   :Seluruh Draf pada periode ini = Dibatalkan\n(alasan: "Periode pendaftaran ditutup\nsebelum formulir diajukan"), kunci formulir;
 }
 note right
@@ -388,7 +376,7 @@ note right
   dan proses bersifat idempoten.
 end note
 :Catat ringkasan eksekusi ke audit log;
-:Notifikasi pendaftar Tidak Tertampung\ndan pemilik Draf yang dibatalkan;
+:Notifikasi pemilik Draf yang dibatalkan;
 :Jadwalkan pembuatan arsip periode\n(job latar belakang, lihat AD-10);
 :Buka evaluasi kuota minimum untuk Super Admin;
  
@@ -400,7 +388,7 @@ endif
 :Pilih peminatan dan dasar pembatalan\n(kuota minimum atau kesepakatan terbaru);
  
 |Sistem|
-if (Dasar kuota minimum, tetapi peminatan memenuhi kuota?) then (ya)
+if (Dasar kuota minimum, tetapi periode belum ditutup\natau NPD Terbit sudah memenuhi kuota?) then (ya)
   :Tolak pembatalan;
   stop
 endif
@@ -411,16 +399,19 @@ endif
  
 partition "Satu transaksi" {
   :Status peminatan-periode = Dibatalkan;
-  :Seluruh pendaftaran terkait = Dibatalkan\n(termasuk yang sudah NPD Terbit);
+  :Seluruh pendaftaran terkait = Dibatalkan\n(termasuk Draf dan yang sudah NPD Terbit);
   :Peserta Didik terkait = Dibatalkan;
-  :Tagihan yang belum Lunas = Dibatalkan;
-  :Buat refund dari tagihan yang sudah dibayar\ndan belum pernah di-refund;
+  :Buat refund dari tagihan Lunas dan Menunggu Verifikasi\nyang belum pernah di-refund (nominal dasar);
+  :Tagihan yang belum Lunas = Dibatalkan\n(Menunggu Verifikasi masuk refund sebagai\n"perlu dicocokkan", T-30);
 }
 :Catat audit log (dasar, alasan, pelaksana);
 :Kirim notifikasi pembatalan dan instruksi refund;
 note right
   Arsip periode tidak berubah: isinya tetap
   status per waktu penutupan (BR-69).
+  Dasar kesepakatan boleh kapan saja (T-30);
+  peminatan yang dibatalkan tidak menerima
+  pendaftaran baru.
 end note
 stop
 @enduml
@@ -699,16 +690,16 @@ stop
 |---|---|---|---|
 | AD-01 | UC-03 | FR-03, FR-04, FR-59, FR-60 | BR-03, BR-59, BR-60 |
 | AD-02 | UC-05, UC-06 | FR-11–14, FR-26, FR-28 | BR-07–12, BR-29, BR-32, BR-62, BR-64, BR-65, BR-68 |
-| AD-03 | UC-12, UC-31 | FR-18–23, FR-60, FR-61 | BR-13, BR-16–19, BR-61, BR-64, BR-66 |
-| AD-04 | UC-10, UC-13, UC-32 | FR-29–35, FR-60, FR-61 | BR-36–42, BR-46, BR-61, BR-66 |
-| AD-05 | UC-28, UC-31 | FR-23, FR-24 | BR-18, BR-19, BR-21 |
+| AD-03 | UC-12 | FR-18–21, FR-60, FR-61, FR-69 | BR-13, BR-17, BR-61, BR-64, BR-66, BR-74 |
+| AD-04 | UC-10, UC-13, UC-32 | FR-29–35, FR-60, FR-61, FR-69 | BR-36–42, BR-46, BR-61, BR-66, BR-71, BR-72, BR-74 |
+| AD-05 | UC-28 | FR-24 | BR-21 |
 | AD-06 | UC-29, UC-22 | FR-25, FR-39–42, FR-62, FR-65 | BR-22–24, BR-47, BR-48, BR-63, BR-65, BR-69 |
 | AD-07 | UC-11, UC-14 | FR-42–44, FR-62 | BR-48–51, BR-63 · K-34 |
 | AD-08 | UC-21, UC-23, UC-30 | FR-27, FR-51, FR-52, FR-57, FR-58 | BR-34, BR-35, BR-44, BR-45 |
 | AD-09 | UC-33 | FR-63, FR-64 | BR-04, BR-58, BR-62, BR-64, BR-66, BR-67, BR-68 |
 | AD-10 | UC-29, UC-34 | FR-65, FR-66 | BR-58, BR-64, BR-69 |
  
-Use case yang tidak digambar sebagai activity diagram (katalog, registrasi, CRUD data master, CMS, *audit log*) memiliki alur linear tanpa percabangan penting, sehingga cukup dijelaskan oleh *use case scenario*.
+Use case yang tidak digambar sebagai activity diagram (katalog, registrasi, CRUD data master, rekening institusi UC-35, pengaturan & kriteria *checklist*, CMS, *audit log*) memiliki alur linear tanpa percabangan penting, sehingga cukup dijelaskan oleh *use case scenario*.
  
 ---
  
@@ -722,4 +713,4 @@ Use case yang tidak digambar sebagai activity diagram (katalog, registrasi, CRUD
 | A-58 | Ekspor data pendaftaran hanya untuk Admin SILAU dan Super Admin (BR-67). | AD-09 | Disetujui (K-37) |
 | A-59 | File ekspor dan tautannya berlaku 24 jam (BR-67). | AD-09 | Disetujui (K-38) |
 | A-60 | Arsip periode dibuat otomatis dan disimpan permanen (BR-69). | AD-06, AD-10 | Disetujui (K-38) |
-| A-61 | `[ASUMSI]` Arsip berformat `.xlsx` saja dengan status per waktu penutupan. | AD-10 | Menunggu konfirmasi |
+| A-61 | Arsip berformat `.xlsx` saja dengan status per waktu penutupan. | AD-10 | Disetujui (30-11-2026) |

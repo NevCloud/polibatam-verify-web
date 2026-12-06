@@ -21,7 +21,7 @@ Disusun berdasarkan *User Stories* (US-01 s.d. US-32) dan *Keputusan Klarifikasi
 | BR-03 | Akun dikunci 15 menit setelah 5 kali gagal login berturut-turut. Tautan reset password berlaku 60 menit dan hanya dapat dipakai sekali. | A-02 |
 | BR-04 | Setiap pengguna hanya dapat mengakses fitur sesuai *role*-nya (Matriks Hak Akses, Bagian 3). | K-14, US-27 |
 | BR-05 | Sistem harus selalu memiliki minimal satu akun Super Admin aktif. | US-27 |
-| BR-06 | *Role* akun berubah dari Calon Peserta menjadi Peserta Didik secara otomatis saat NPD terbit. Perubahan *role* ini tidak dapat dilakukan manual. | K-01 |
+| BR-06 | Akun berstatus **Peserta Didik** secara otomatis saat NPD terbit (ditandai adanya data Peserta Didik), dan tidak dapat diubah manual. *Role* teknis akun tetap satu, yaitu `peserta`, baik sebagai Calon Peserta maupun Peserta Didik (keputusan A-72, 25-11-2026). | K-01, A-72 |
  
 ### 1.2 Pendaftaran & Berkas
  
@@ -75,7 +75,7 @@ Disusun berdasarkan *User Stories* (US-01 s.d. US-32) dan *Keputusan Klarifikasi
 | BR-37 | File bukti pembayaran yang *hash*-nya sama dengan bukti yang pernah diunggah ditolak. *Hash check* hanya kontrol awal. Kontrol yang mengikat adalah pencocokan mutasi rekening dengan kode referensi dan nominal. | K-10 |
 | BR-38 | Penolakan pembayaran oleh Admin Keuangan wajib disertai alasan. | US-13 |
 | BR-39 | **Gerbang ganda:** tagihan formulir hanya dapat dinyatakan Lunas jika pendaftarannya berstatus Masuk Kuota, yang berarti seluruh berkas sudah Valid. | K-01, PP-09 |
-| BR-40 | Status Lunas bersifat final. Koreksi hanya dapat dilakukan Super Admin dengan alasan wajib dan tercatat di *audit log*. | A-06 |
+| BR-40 | Status Lunas bersifat final. Koreksi hanya dapat dilakukan Super Admin dengan alasan wajib dan tercatat di *audit log*. Koreksi mengembalikan tagihan ke **Menunggu Verifikasi** agar bukti diperiksa ulang Admin Keuangan (keputusan A-74, 25-11-2026). | A-06, A-74 |
 | BR-41 | NPD terbit otomatis saat tagihan formulir dinyatakan Lunas. NPD unik secara global dan tidak dapat diubah. Format sementara (*dummy*) hingga Polibatam menetapkan format resmi: `MC-{KODE_PEMINATAN}-{TAHUN}-{NO_URUT_4_DIGIT}`, contoh `MC-TRPL-2026-0001` (disetujui 26-11-2026, sama dengan pengaturan `format_npd`). Format harus dapat dikonfigurasi. | K-08, K-23, US-12 |
  
 ### 1.6 Status Peserta & Rollover
@@ -85,7 +85,7 @@ Disusun berdasarkan *User Stories* (US-01 s.d. US-32) dan *Keputusan Klarifikasi
 | BR-42 | Saat NPD terbit, peserta berstatus **Belum Aktif Semester 1**. Saat tagihan semester *N* Lunas, peserta berstatus **Aktif Semester *N***. | K-21 |
 | BR-43 | Durasi semester yang berlaku bagi peserta adalah durasi peminatan pada saat ia mendaftar (*snapshot*). Perubahan durasi hanya berlaku untuk pendaftar periode berikutnya. | A-11 |
 | BR-44 | *Rollover* hanya dapat dijalankan Super Admin, satu kali per periode akademik, dan harus atomik: berhasil seluruhnya atau dibatalkan seluruhnya. Sistem memberi peringatan jika *rollover* belum dijalankan pada H-14 sebelum semester dimulai, agar tagihan terbit sebelum jatuh tempo. | US-26, K-24 |
-| BR-45 | Aturan *rollover* untuk peserta dengan semester berjalan *N* dan durasi *D*:<br>• Aktif Semester *N* dan *N* < *D* → **Belum Aktif Semester *N*+1**, dan tagihan semester *N*+1 diterbitkan.<br>• Aktif Semester *N* dan *N* = *D* → **Selesai Masa Program**, tanpa tagihan baru.<br>• Tagihan semester *N* belum Lunas → **Tertahan (Tunggakan)**, tidak dinaikkan, tanpa tagihan baru. | K-07, K-11, K-18 |
+| BR-45 | Aturan *rollover* untuk peserta dengan semester berjalan *N* dan durasi *D*:<br>• Aktif Semester *N* dan *N* < *D* → **Belum Aktif Semester *N*+1**, dan tagihan semester *N*+1 diterbitkan.<br>• Aktif Semester *N* dan *N* = *D* → **Selesai Masa Program**, tanpa tagihan baru.<br>• Tagihan semester *N* belum Lunas → **Tertahan (Tunggakan)**, tidak dinaikkan, tanpa tagihan baru.<br>• Peserta yang tagihan semester berjalannya milik periode akademik tujuan atau sesudahnya (baru mulai di periode itu) **tidak diproses** *rollover* tersebut; tagihan tanpa periode akademik dianggap milik periode sebelumnya. Peserta Tertahan tidak diproses (BR-46). (Keputusan T-32, 30-11-2026.) | K-07, K-11, K-18, T-32 |
 | BR-46 | Peserta Tertahan tidak dapat mengikuti semester selanjutnya. Setelah tunggakan semester *N* Lunas, status menjadi Aktif Semester *N* dan peserta ikut *rollover* berikutnya. | K-18 |
  
 ### 1.7 Refund
@@ -94,7 +94,7 @@ Disusun berdasarkan *User Stories* (US-01 s.d. US-32) dan *Keputusan Klarifikasi
 |---|---|---|
 | BR-47 | Refund dibuat untuk setiap pendaftar yang sudah membayar jika peminatannya dibatalkan (BR-24). | K-19, K-42 |
 | BR-48 | **Nominal refund = jumlah nominal dasar (tanpa kode unik) seluruh tagihan yang sudah dibayar tetapi tidak terpakai** (formulir dan semester). | K-09, K-19 |
-| BR-49 | Pembayaran yang belum terverifikasi (tagihan Menunggu Verifikasi) wajib dicocokkan Admin Keuangan dengan mutasi rekening sebelum refund diproses. Jika tidak ditemukan di mutasi, tagihan tersebut dikeluarkan dari nominal refund dengan alasan tercatat. | K-22, K-23 |
+| BR-49 | Pembayaran yang belum terverifikasi (tagihan Menunggu Verifikasi) wajib dicocokkan Admin Keuangan dengan mutasi rekening sebelum refund diproses. Jika tidak ditemukan di mutasi, tagihan tersebut dikeluarkan dari nominal refund dengan alasan tercatat. Keputusan pencocokan final. Refund tidak dapat ditandai Selesai selama masih ada rincian yang belum dicocokkan (keputusan T-30, 28-11-2026). | K-22, K-23, T-30 |
 | BR-50 | Nomor rekening refund disimpan terenkripsi, ditampilkan tersamar kecuali 4 digit terakhir, dan hanya dapat dilihat lengkap oleh Admin Keuangan atau Super Admin. Setiap akses lengkap tercatat di *audit log*. | K-13 |
 | BR-51 | Status refund berjalan berurutan: Menunggu Data Rekening → Diproses → Selesai. Status Selesai wajib disertai bukti transfer. Jika seluruh rincian refund dikecualikan (nominal Rp0), refund berstatus **Ditolak** dengan alasan tercatat, tanpa bukti transfer, dan penerima diberi notifikasi. Selesai dan Ditolak adalah status akhir. | US-19, US-20, K-34 |
  
@@ -104,7 +104,7 @@ Disusun berdasarkan *User Stories* (US-01 s.d. US-32) dan *Keputusan Klarifikasi
 |---|---|---|
 | BR-52 | Kode track dan kode peminatan harus unik. Durasi semester peminatan berupa bilangan bulat ≥ 1. | US-21 |
 | BR-53 | Track atau peminatan yang sudah pernah dipakai pendaftaran tidak dapat dihapus, hanya dapat dinonaktifkan. Peminatan nonaktif tidak tampil di katalog, tetapi data peserta yang sudah ada tetap berjalan. | US-21 |
-| BR-54 | Tanggal selesai periode harus lebih besar dari tanggal mulai. Periode pendaftaran tidak boleh tumpang-tindih. Pendaftaran dibuka dan ditutup otomatis sesuai tanggal periode. | US-25 |
+| BR-54 | Tanggal selesai periode harus lebih besar dari tanggal mulai. Periode pendaftaran tidak boleh tumpang-tindih; periode akademik juga tidak boleh tumpang-tindih. Tanggal periode pendaftaran adalah tanggal kalender WIB: dibuka 00.00 WIB tanggal mulai dan ditutup 23.59 WIB tanggal selesai. Pendaftaran dibuka dan ditutup otomatis sesuai tanggal periode. Periode yang sedang dibuka hanya dapat diubah nama dan tanggal selesainya; periode yang sudah ditutup, atau periode akademik yang *rollover*-nya sudah dijalankan, tidak dapat diubah (A-97, 30-11-2026). | US-25, A-97 |
 | BR-55 | Konten *landing page* hanya dapat dikelola Super Admin. Data tarif dan kuota di *landing page* diambil dari data master, bukan diketik manual. | K-14, US-29 |
  
 ### 1.9 Notifikasi & Audit
@@ -129,7 +129,7 @@ Disusun berdasarkan *User Stories* (US-01 s.d. US-32) dan *Keputusan Klarifikasi
  
 | ID | Aturan | Sumber |
 |---|---|---|
-| BR-64 | Pendaftaran berstatus **Draf** hanya dapat diakses pemiliknya. Draf tidak tampil di antrean verifikasi, daftar data pendaftaran, laporan, ekspor, maupun arsip periode, dan isinya tidak dapat dibuka oleh *role* admin mana pun, termasuk Super Admin. Admin hanya boleh melihat **jumlah** Draf sebagai angka agregat (per periode/track/peminatan), tanpa identitas pemilik. | K-37 |
+| BR-64 | Pendaftaran berstatus **Draf** hanya dapat diakses pemiliknya. Draf tidak tampil di antrean verifikasi, daftar data pendaftaran, laporan, ekspor, maupun arsip periode, dan isinya tidak dapat dibuka oleh *role* admin mana pun, termasuk Super Admin. Admin hanya boleh melihat **jumlah** Draf sebagai angka agregat (per periode/track/peminatan), tanpa identitas pemilik. Ketentuan ini juga berlaku untuk Draf yang menjadi Dibatalkan saat periode ditutup (BR-65): pendaftaran yang tidak pernah diajukan tidak tampil di sisi admin (T-35, 30-11-2026). | K-37, T-35 |
 | BR-65 | Saat periode pendaftaran ditutup, seluruh pendaftaran berstatus Draf pada periode tersebut otomatis menjadi **Dibatalkan** dengan alasan "Periode pendaftaran ditutup sebelum formulir diajukan". Formulir dan berkasnya terkunci (hanya dapat dilihat pemilik), dan pemilik menerima notifikasi. Karena tagihan formulir baru terbit saat formulir diajukan (BR-32), pembatalan ini tidak menimbulkan tagihan maupun refund. | K-37 |
 | BR-66 | Keputusan verifikasi berkas dan verifikasi pembayaran **tidak boleh dilakukan secara massal**; setiap keputusan diambil satu per satu melalui halaman detail (*checklist*, alasan wajib saat menolak, dan *optimistic locking* tetap berlaku). Aksi massal pada daftar data hanya diizinkan untuk aksi yang **tidak mengubah status**, yaitu ekspor baris terpilih. Penetapan jatuh tempo massal oleh Super Admin (FR-57) bukan keputusan verifikasi dan tetap berlaku. | K-37 |
 | BR-67 | Ekspor data pendaftaran hanya dapat dilakukan Admin SILAU dan Super Admin, hanya memuat pendaftaran yang sudah diajukan (bukan Draf), menampilkan NIK tersamar, tidak memuat nomor rekening maupun file dokumen, dan setiap ekspor (pelaku, filter, jumlah baris, format) dicatat di *audit log*. **File hasil ekspor dan tautan unduhannya berlaku 24 jam**, lalu file dihapus otomatis oleh proses terjadwal. Penghapusan ini tidak menyentuh data di basis data maupun arsip periode (BR-69). | K-37, K-38 |
@@ -213,7 +213,7 @@ Disusun berdasarkan *User Stories* (US-01 s.d. US-32) dan *Keputusan Klarifikasi
 | FR-31 | Sistem harus menyediakan antrean verifikasi pembayaran dengan filter jenis tagihan (formulir / semester ke-*n*), peminatan, periode, dan status, serta menampilkan kode referensi, nominal, data pengiriman, dan pratinjau bukti. Antrean tidak menyediakan aksi verifikasi massal. | Admin Keuangan | US-12, US-16 | BR-04, BR-66, BR-72 |
 | FR-32 | Sistem harus memungkinkan Admin Keuangan menandai tagihan Lunas atau Ditolak (dengan alasan wajib). Status Ditolak membuka kembali unggahan bukti. | Admin Keuangan | US-13 | BR-36, BR-38, BR-58, BR-66 |
 | FR-33 | Sistem harus menolak penandaan Lunas pada tagihan formulir yang pendaftarannya belum berstatus Masuk Kuota, dan menampilkan keterangan "Menunggu verifikasi berkas". | Sistem | US-12 | BR-39 |
-| FR-34 | Saat tagihan formulir Lunas, sistem harus secara atomik: menerbitkan NPD, mengubah status pendaftaran menjadi NPD Terbit, mengubah *role* akun menjadi Peserta Didik, menetapkan status Belum Aktif Semester 1, menerbitkan tagihan Semester 1, dan mengirim notifikasi berisi NPD. | Sistem | US-12, US-14 | BR-06, BR-41, BR-42 |
+| FR-34 | Saat tagihan formulir Lunas, sistem harus secara atomik: menerbitkan NPD, mengubah status pendaftaran menjadi NPD Terbit, membuat data Peserta Didik (*role* akun tetap `peserta`, A-72), menetapkan status Belum Aktif Semester 1, menerbitkan tagihan Semester 1, dan mengirim notifikasi berisi NPD. | Sistem | US-12, US-14 | BR-06, BR-41, BR-42 |
 | FR-35 | Saat tagihan semester *N* Lunas, sistem harus mengubah status peserta menjadi Aktif Semester *N*, termasuk bagi peserta berstatus Tertahan. | Sistem | US-16 | BR-42, BR-46 |
 | FR-36 | Sistem harus memungkinkan Super Admin mengoreksi tagihan berstatus Lunas dengan alasan wajib. | Super Admin | US-13 | BR-40, BR-58 |
 | FR-37 | Sistem harus menampilkan dasbor tagihan peserta (jenis, kode referensi, nominal, jatuh tempo, status, tanggal pelunasan) dan hanya menampilkan tagihan milik akun tersebut. | Calon Peserta, Peserta Didik | US-15 | BR-04 |
@@ -225,7 +225,7 @@ Disusun berdasarkan *User Stories* (US-01 s.d. US-32) dan *Keputusan Klarifikasi
 |---|---|---|---|---|
 | FR-39 | Sistem harus menampilkan evaluasi kuota minimum setelah periode ditutup, berisi jumlah pendaftar terverifikasi dibandingkan kuota minimum per peminatan, dan menandai peminatan yang tidak memenuhi. | Super Admin | US-18 | BR-23 |
 | FR-40 | Sistem harus memungkinkan Super Admin membatalkan peminatan dengan memilih dasar pembatalan (kuota minimum / kesepakatan terbaru) dan alasan wajib untuk dasar kesepakatan. | Super Admin | US-18 | BR-24, BR-58 |
-| FR-41 | Saat peminatan dibatalkan, sistem harus mengubah seluruh pendaftaran terkait menjadi Dibatalkan, mengubah status Peserta Didik terkait menjadi Dibatalkan, membatalkan tagihan yang belum Lunas, membuat refund bagi yang sudah membayar, dan mengirim notifikasi. | Sistem | US-18 | BR-47, BR-48 |
+| FR-41 | Saat peminatan dibatalkan, sistem harus mengubah seluruh pendaftaran terkait (termasuk Draf dan NPD Terbit) menjadi Dibatalkan, mengubah status Peserta Didik terkait menjadi Dibatalkan, membatalkan tagihan yang belum Lunas, membuat refund bagi yang sudah membayar, dan mengirim notifikasi. Tagihan **Menunggu Verifikasi** ikut menjadi Dibatalkan, tetapi dimasukkan ke rincian refund sebagai "perlu dicocokkan" (BR-49). Pembatalan dengan dasar kuota minimum hanya setelah periode ditutup dan NPD Terbit < kuota minimum; dasar kesepakatan terbaru dapat dilakukan kapan saja dengan alasan wajib, dan peminatan yang dibatalkan tidak lagi menerima pendaftaran (keputusan T-30, 28-11-2026). | Sistem | US-18 | BR-47, BR-48 |
 | FR-42 | Sistem harus menghitung nominal refund secara otomatis sesuai aturan refund, dari rincian tagihan yang belum pernah masuk refund lain. | Sistem | US-18, US-20 | BR-48, BR-63 |
 | FR-43 | Sistem harus menyediakan formulir data rekening refund (nama bank, nomor rekening, nama pemilik), menyimpan nomor rekening terenkripsi, dan menampilkan status refund kepada pendaftar. | Calon Peserta, Peserta Didik | US-19 | BR-50, BR-51 |
 | FR-44 | Sistem harus menyediakan modul refund bagi Admin Keuangan untuk melihat daftar refund, mencocokkan pembayaran yang belum terverifikasi, dan menandai refund Selesai dengan bukti transfer. Jika seluruh rincian refund dikecualikan, sistem harus otomatis mengubah status refund menjadi Ditolak dengan alasan dan mengirim notifikasi ke penerima. | Admin Keuangan | US-20 | BR-49, BR-50, BR-51 |
@@ -257,7 +257,7 @@ Disusun berdasarkan *User Stories* (US-01 s.d. US-32) dan *Keputusan Klarifikasi
 | FR-55 | Sistem harus mencatat setiap aktivitas krusial ke *audit log* (pelaku, *role*, kanal web/mobile, waktu, entitas, nilai sebelum/sesudah, alasan). | Sistem | US-28 | BR-58 |
 | FR-56 | Sistem harus menyediakan penelusuran *audit log* dengan filter pelaku, jenis aktivitas, entitas, dan rentang tanggal, tanpa fungsi ubah atau hapus. | Super Admin | US-28 | BR-58 |
 | FR-57 | Sistem harus menampilkan daftar tagihan semester yang belum memiliki jatuh tempo, mengirim notifikasi ke Super Admin saat tagihan seperti itu terbit, dan memungkinkan Super Admin menetapkan jatuh tempo secara manual (per tagihan atau massal). Penetapan dicatat di *audit log*. | Super Admin | US-14, US-15 | BR-35, BR-58 |
-| FR-58 | Sistem harus mengirim peringatan ke Super Admin jika *rollover* periode akademik belum dijalankan pada H-14 sebelum semester dimulai, dan mengulanginya setiap hari hingga *rollover* dijalankan. | Sistem | US-26 | BR-44 |
+| FR-58 | Sistem harus mengirim peringatan ke Super Admin jika *rollover* periode akademik belum dijalankan pada H-14 sebelum semester dimulai, dan mengulanginya setiap hari hingga *rollover* dijalankan atau periode akademik tersebut berakhir (A-97). | Sistem | US-26 | BR-44 |
  
 ### 2.10 Modul Keamanan Akun, Aplikasi Mobile & Refund Bertahap
  
@@ -281,7 +281,7 @@ Disusun berdasarkan *User Stories* (US-01 s.d. US-32) dan *Keputusan Klarifikasi
  
 | ID | Kebutuhan | Aktor | US | BR |
 |---|---|---|---|---|
-| FR-67 | Sistem harus menyediakan halaman **Rekening Institusi** yang menampilkan daftar rekening (bank, nomor rekening, atas nama, jenis tagihan yang dilayani, status) serta formulir tambah dan ubah rekening, aktifkan, dan nonaktifkan. Mengaktifkan rekening untuk satu jenis tagihan otomatis menonaktifkan rekening aktif sebelumnya untuk jenis yang sama, setelah konfirmasi. Rekening yang pernah dipakai tagihan tidak dapat dihapus. Setiap perubahan dicatat di *audit log*. *Role* selain Admin Keuangan dan Super Admin dijawab HTTP 403. | Admin Keuangan, Super Admin | US-06, US-12 | BR-58, BR-70, BR-71 |
+| FR-67 | Sistem harus menyediakan halaman **Rekening Institusi** yang menampilkan daftar rekening (bank, nomor rekening, atas nama, jenis tagihan yang dilayani, status) serta formulir tambah dan ubah rekening, aktifkan, dan nonaktifkan. Mengaktifkan rekening untuk satu jenis tagihan otomatis menonaktifkan rekening aktif sebelumnya untuk jenis yang sama, setelah konfirmasi. Rekening yang pernah dipakai tagihan tidak dapat dihapus. Setiap perubahan dicatat di *audit log*. *Role* selain Admin Keuangan dan Super Admin dijawab HTTP 403. | Admin Keuangan, Super Admin | US-06, US-12, US-33 | BR-58, BR-70, BR-71 |
 | FR-68 | Sistem harus menyediakan unduhan **kartu pendaftar** (PDF) di dasbor dan halaman status bagi pemilik pendaftaran yang formulirnya sudah Diajukan, berisi nomor pendaftaran, nama lengkap, track, peminatan, periode, waktu pengajuan, dan status terkini saat diunduh. Tombol tidak tersedia untuk Draf, dan pengguna lain dijawab HTTP 403. | Calon Peserta, Peserta Didik | US-07 | BR-64, BR-73 |
 | FR-69 | Aplikasi mobile harus menyediakan **Fast Verify**: Admin SILAU memeriksa antrean berkas satu dokumen per kartu (pratinjau, *checklist*, geser kanan Valid / kiri Ditolak + alasan, ringkasan dan Selesaikan per pendaftar); Admin Keuangan memeriksa tagihan yang siap diputuskan satu per kartu (bukti, data pengiriman, kecocokan nominal, geser kanan → konfirmasi Lunas / kiri → alasan penolakan). Tersedia tombol Tolak/Valid (atau Tolak/Lunas) sebagai alternatif gestur, penanda progres, dan layar ringkasan saat antrean habis. API memakai *endpoint* keputusan yang sama dengan FR-60. | Admin SILAU, Admin Keuangan | US-30 | BR-39, BR-61, BR-66, BR-74 |
  
@@ -334,8 +334,8 @@ Disusun berdasarkan *User Stories* (US-01 s.d. US-32) dan *Keputusan Klarifikasi
 | **Peminatan** | kode, nama, track_id, durasi_semester, status_aktif |
 | **Tarif** | peminatan_id, jenis (formulir / semester), semester_ke, nominal, tanggal_efektif, dibuat_oleh |
 | **PeriodePendaftaran** | nama, tanggal_mulai, tanggal_selesai |
-| **Kuota** | peminatan_id, periode_id, kuota_min, kuota_maks |
-| **Pendaftaran** | nomor_pendaftaran (unik, BR-68), akun_id, periode_id, peminatan_id, status, data formulir (nama lengkap, NIK terenkripsi + nik_hash, tempat & tanggal lahir, jenis kelamin, no. HP, alamat, asal sekolah, tahun lulus), waktu_pengajuan, waktu_masuk_kuota, nomor_urut_tunggu, durasi_snapshot, alasan_batal |
+| **Kuota** | peminatan_id, periode_id, kuota_min, status (berjalan / dibatalkan), dasar_pembatalan, alasan_pembatalan (tanpa kuota maksimum, K-42) |
+| **Pendaftaran** | nomor_pendaftaran (unik, BR-68), akun_id, periode_id, peminatan_id, status, data formulir (nama lengkap, NIK terenkripsi + nik_hash, tempat & tanggal lahir, jenis kelamin, no. HP, alamat, asal sekolah, tahun lulus), waktu_pengajuan, waktu_masuk_kuota, durasi_snapshot, alasan_batal |
 | **Dokumen** | pendaftaran_id, jenis, file, status, alasan_tolak, versi |
 | **PesertaDidik** | akun_id, pendaftaran_id, NPD, semester_berjalan, status |
 | **PeriodeAkademik** | nama, tanggal_mulai, tanggal_selesai, status_rollover (jatuh tempo diturunkan dari tanggal_mulai) |
@@ -451,6 +451,7 @@ Status Tersedia bersifat final: arsip tidak dapat dibuat ulang, ditimpa, atau di
 | US-30 | FR-60, FR-61, FR-69 |
 | US-31 | FR-63, FR-64 |
 | US-32 | FR-25, FR-65, FR-66 |
+| US-33 | FR-67 |
  
 Seluruh *user story* US-01 s.d. US-32 tercakup oleh minimal satu FR. FR-67 dan FR-68 sementara ditautkan ke US-06, US-07, dan US-12 sampai *user story* khusus Rekening Institusi ditambahkan (K-40). FR-69 ditautkan ke US-30 sampai *acceptance criteria* Fast Verify ditambahkan (K-41).
  
@@ -475,7 +476,7 @@ Seluruh *user story* US-01 s.d. US-32 tercakup oleh minimal satu FR. FR-67 dan F
 | A-58 | Ekspor data pendaftaran hanya untuk Admin SILAU dan Super Admin. Admin Keuangan memakai ekspor rekap keuangan (FR-38); Admin Track memakai dasbor kuota (FR-49). | BR-67, FR-64, RBAC | Disetujui (K-37) |
 | A-59 | File hasil ekspor dan tautan unduhannya berlaku 24 jam, lalu file dihapus otomatis. | BR-67, FR-64 | Disetujui (K-38) |
 | A-60 | Arsip periode dibuat otomatis saat periode pendaftaran ditutup dan disimpan permanen, dikecualikan dari retensi sementara 5 tahun (K-26). | BR-69, FR-65, FR-66 | Disetujui (K-38) |
-| A-61 | `[ASUMSI]` Arsip periode berformat Excel (.xlsx) saja, berisi kondisi status per waktu penutupan; perubahan status setelah penutupan (mis. NPD terbit, pembatalan peminatan) tidak mengubah arsip dan tetap dapat dilihat melalui Data Pendaftaran. | BR-69, FR-65 | Menunggu konfirmasi |
+| A-61 | `[ASUMSI]` Arsip periode berformat Excel (.xlsx) saja, berisi kondisi status per waktu penutupan; perubahan status setelah penutupan (mis. NPD terbit, pembatalan peminatan) tidak mengubah arsip dan tetap dapat dilihat melalui Data Pendaftaran. | BR-69, FR-65 | Disetujui 30-11-2026 (+ maksimal 3 percobaan otomatis) |
 | A-62 | `[ASUMSI]` Rekening institusi dipisah per jenis tagihan (formulir, semester) dengan satu rekening aktif per jenis; satu rekening boleh aktif untuk kedua jenis sekaligus. Nomor rekening institusi bukan data pribadi sehingga tidak dienkripsi dan ditampilkan lengkap pada instruksi transfer. | BR-70, BR-71, FR-67 | Disetujui (26-11-2026) |
-| A-63 | `[ASUMSI]` Kartu pendaftar dibangkitkan saat diunduh (bukan disimpan), memakai status terkini, dan tidak memuat QR/kode verifikasi. | BR-73, FR-68 | Menunggu konfirmasi |
+| A-63 | `[ASUMSI]` Kartu pendaftar dibangkitkan saat diunduh (bukan disimpan), memakai status terkini, dan tidak memuat QR/kode verifikasi. | BR-73, FR-68 | Disetujui (25-11-2026) |
 | A-64 | `[ASUMSI]` Alasan penolakan di mobile dapat dibentuk dari kriteria *checklist* yang tidak terpenuhi (berkas) atau daftar alasan baku — mutasi tidak ditemukan, nominal tidak sesuai, bukti tidak terbaca (pembayaran) — ditambah catatan bebas; minimal salah satu wajib diisi. | BR-13, BR-38, BR-74 | Disetujui (26-11-2026) |

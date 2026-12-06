@@ -144,7 +144,7 @@ polibatam-verify/
 | Komponen Blade | `<x-pv.button>`, `<x-pv.badge>`, … padanan `PV/Button`, `PV/Badge`, … |
 | Fixture preview | `resources/preview/hw-13.php`, `hw-05.php` (angka mengikuti ID halaman) |
 | Marka sementara | `// STUB-FE(P05): …` dan `// STUB-BE(P05): …` (lihat §4.4) |
-| Nama tes Pest | memuat ID, mis. `it('BR-17: slot penuh → Daftar Tunggu')` |
+| Nama tes Pest | memuat ID, mis. `it('BR-17: semua dokumen wajib Valid → Masuk Kuota')` |
 | ID uji manual | `TC-P03-01` dst. |
 | Branch (bila diminta commit) | `fe/hw-13-dasbor-peserta`, `be/p03-pendaftaran`, `fix/p03-…` |
 
@@ -181,9 +181,9 @@ Bagian ini menjamin hasil FE dan BE yang dikerjakan di waktu berbeda **bisa disa
 | Event | Dipicu oleh | Didengar oleh |
 |---|---|---|
 | `FormulirDiajukan` | P03 `AjukanFormulir` | P05 terbitkan tagihan formulir (FR-26) |
-| `SlotDilepas`, `KuotaBertambah` | P04, P07, P09 | P04 `PromosikanDaftarTunggu` (FR-23) |
+| ~~`SlotDilepas`, `KuotaBertambah`~~ | — | *(Dihapus, K-42: tidak ada slot maupun promosi Daftar Tunggu)* |
 | `TagihanLunas` | P05 `VerifikasiPembayaran` | P05 NPD / aktivasi semester; P12 notifikasi |
-| `PeriodeDitutup` | P04 `TutupPeriode` | P09 refund Tidak Tertampung; P11 `BuatArsipPeriode` |
+| `PeriodeDitutup` | P04 `TutupPeriode` | P11 `BuatArsipSaatPeriodeDitutup` → *job* `BuatArsipPeriode` (refund Tidak Tertampung ditiadakan, K-42/T-30) |
 | `PeminatanDibatalkan` | P09 | P09 refund; P12 notifikasi |
 | `RolloverSelesai` | P10 | P05 terbitkan tagihan semester N+1 (FR-27) |
 
@@ -219,7 +219,7 @@ Claude Code membuat berkas ini pada sesi pertama dari tabel §6 dan memperbaruin
 1. **Identifikasi** halaman di tabel §6 (rute, view, paket, FR/BR). Baca FR/BR terkait dan baris di `daftar-halaman-web.md`.
 2. **Inventaris dahulu** isi `resources/views/components/pv/`. Pakai ulang komponen yang ada. Bila perlu komponen baru, buat sesuai AE-17.
 3. **Bangun** view, fixture (semua state), rute preview, dan controller *stub* + rute nyata bila belum ada (`STUB-FE`).
-4. **Terapkan semua state** yang ada di screenshot atau di FR/BR: default, kosong, galat validasi, dan khusus halaman tertentu (konflik 409, Draf → 404, kuota penuh, dst.).
+4. **Terapkan semua state** yang ada di screenshot atau di FR/BR: default, kosong, galat validasi, dan khusus halaman tertentu (konflik 409, Draf → 404, periode ditutup, dst.).
 5. **Cek selisih** screenshot vs dokumen (AE-18). Catat selisih di laporan; **jangan** menyalin teks/status yang salah dari screenshot.
 6. **Responsif:** halaman peserta dan publik wajib nyaman mulai 360 px (NFR-33); halaman admin minimal 1024 px `[ASUMSI]`.
 7. **Jalankan** Pint, tes kontrak, dan buka `/_preview/hw-XX` untuk tiap state.
@@ -363,7 +363,7 @@ Setiap paket memuat FE dan BE yang saling terhubung. **Gantt** menunjukkan tugas
 | P01 | Layanan inti | G-13 | AuditLogger, NikHasher, state machine, Notifier, CekVersiData | P00 |
 | P02 | Akun & akses | G-14 | Registrasi, login, 2FA, RBAC, akun admin | P01 |
 | P03 | Pendaftaran | G-15 | Draf, formulir, berkas, kartu pendaftar | P02 |
-| P04 | Verifikasi berkas & kuota | G-16 | Antrean, keputusan dokumen, kuota, daftar tunggu | P03 |
+| P04 | Verifikasi berkas & kuota | G-16 | Antrean, keputusan dokumen, Masuk Kuota tanpa batas (K-42), pembatalan kedaluwarsa, penutupan periode | P03 |
 | P05 | Tagihan & pembayaran | G-17 | Tagihan, bukti, verifikasi, NPD, rekening institusi | P04 |
 | P06 | REST API v1 | G-18 | API verifikasi untuk mobile | P04, P05 |
 | P07 | Data master, tarif, kuota | G-19 | Track, peminatan, tarif berversi, kuota | P05 |
@@ -449,7 +449,7 @@ Setiap paket memuat FE dan BE yang saling terhubung. **Gantt** menunjukkan tugas
 | HW-12 | Profil & keamanan akun | `/akun` | `akun/profil` |
 | HW-44 | Akun & role admin (Super Admin) | `/admin/akun` | `admin/superadmin/akun/index` |
 
-**Poin kerja:** 2FA TOTP **wajib untuk semua admin** (Fortify); sesi tidak aktif 30 menit (admin) dan 60 menit (peserta); lockout 15 menit setelah 5 gagal; reset password 60 menit sekali pakai dengan pesan "Email tidak terdaftar" (K-32); pesan login gagal umum; rate limit 10/menit/IP; role `calon_peserta` dan `peserta_didik` terpisah dan **tidak bisa diubah manual** (BR-06); Super Admin terakhir tidak bisa dinonaktifkan (BR-05); menonaktifkan akun mencabut sesi dan token mobile.
+**Poin kerja:** 2FA TOTP **wajib untuk semua admin** (Fortify); sesi tidak aktif 30 menit (admin) dan 60 menit (peserta); lockout 15 menit setelah 5 gagal; reset password 60 menit sekali pakai dengan pesan "Email tidak terdaftar" (K-32); pesan login gagal umum; rate limit 10/menit/IP; satu *role* `peserta` untuk Calon Peserta & Peserta Didik (dibedakan dari data NPD, A-72) dan status Peserta Didik **tidak bisa diubah manual** (BR-06); Super Admin terakhir tidak bisa dinonaktifkan (BR-05); menonaktifkan akun mencabut sesi dan token mobile.
 **Uji wajib:** alur registrasi → verifikasi email → login; lockout; token reset kedaluwarsa dan sekali pakai; login admin tanpa TOTP ditolak; setiap rute admin menolak peran lain (403); IDOR; 429 pada brute force; undangan aktivasi admin.
 
 ---
@@ -554,7 +554,7 @@ Endpoint mengikuti `arsitektur-teknologi.md` §6.4: `POST /auth/login` (selalu m
 | HW-04 | Kebijakan privasi | `/kebijakan-privasi` | `publik/kebijakan-privasi` |
 | HW-46 | CMS landing page (Super Admin) | `/admin/cms` | `admin/superadmin/cms/index` |
 
-**Poin kerja:** `KatalogQuery` (peminatan aktif, tarif berlaku, sisa kuota, label "Kuota Penuh – Daftar Tunggu"); tarif dan kuota di landing diambil dari data master, bukan diketik (BR-55); tombol daftar nonaktif + jadwal periode berikutnya bila tidak ada periode terbuka; `KontenCms` (edit, pratinjau, terbitkan; hanya Super Admin; tercatat di audit log).
+**Poin kerja:** `KatalogQuery` (peminatan aktif, tarif berlaku; tanpa kuota/sisa kuota, BR-75/K-42); tarif dan kuota di landing diambil dari data master, bukan diketik (BR-55); tombol daftar nonaktif + jadwal periode berikutnya bila tidak ada periode terbuka; `KontenCms` (edit, pratinjau, terbitkan; hanya Super Admin; tercatat di audit log).
 **Uji wajib:** p95 katalog ≤ 1,5 detik; perubahan tarif/kuota tampil ≤ 1 menit bila memakai cache; peminatan nonaktif tidak tampil.
 
 ---
@@ -570,7 +570,7 @@ Endpoint mengikuti `arsitektur-teknologi.md` §6.4: `POST /auth/login` (selalu m
 | HW-31 | Proses refund (pencocokan mutasi, rekening lengkap, bukti transfer) | `/admin/refund/{id}` | `admin/keuangan/refund/show` |
 | HW-41 | Evaluasi kuota & pembatalan peminatan | `/admin/evaluasi-kuota` | `admin/superadmin/evaluasi-kuota/index` |
 
-**Actions:** `EvaluasiKuotaMinimum`, `BatalkanPeminatan` (atomik: pendaftaran, Peserta Didik, tagihan belum Lunas → Dibatalkan; refund dibuat), `HitungRefund` (**nominal dasar saja**, tanpa kode unik), `ProsesRefund`; pendengar `PeriodeDitutup` (refund Tidak Tertampung) dan `PeminatanDibatalkan`.
+**Actions:** evaluasi kuota minimum lewat `KuotaQuery` (A-96), `BatalkanPeminatan` (atomik: pendaftaran termasuk Draf & NPD Terbit, Peserta Didik, tagihan belum Lunas → Dibatalkan; tagihan Menunggu Verifikasi masuk refund "perlu dicocokkan" (T-30); refund dibuat), `HitungRefund` (**nominal dasar saja**, tanpa kode unik), `ProsesRefund`; event `PeminatanDibatalkan`. Pendengar `PeriodeDitutup` untuk refund Tidak Tertampung **tidak dibuat** (K-42, T-30).
 **Poin kerja:** rekening refund terenkripsi, tersamar kecuali 4 digit terakhir, akses lengkap hanya Admin Keuangan/Super Admin dan **tercatat di audit log**; satu pendaftaran boleh memiliki beberapa refund; tiap tagihan hanya boleh menjadi rincian satu refund (`refund_items.tagihan_id` unik); semua rincian dikecualikan (Rp0) → status Ditolak + notifikasi.
 **Uji wajib:** pembatalan peminatan atomik; nominal refund tidak mengandung kode unik; rincian tidak bisa dipakai dua kali; nomor rekening tidak muncul di log; hanya Super Admin yang membatalkan peminatan.
 

@@ -95,8 +95,6 @@ erDiagram
         bigint periode_pendaftaran_id FK
         bigint peminatan_id FK
         int kuota_min
-        int kuota_maks
-        int slot_terpakai
         varchar status
         varchar dasar_pembatalan
     }
@@ -108,7 +106,6 @@ erDiagram
         varchar status
         timestamp waktu_pengajuan
         timestamp waktu_masuk_kuota
-        int nomor_urut_tunggu
         tinyint durasi_semester_snapshot
     }
     DOKUMENS {
@@ -297,9 +294,7 @@ Peminatan yang dibuka pada satu periode pendaftaran, sekaligus tempat kuota dan 
 |---|---|---|---|
 | `periode_pendaftaran_id` | BIGINT FK | Tidak | — |
 | `peminatan_id` | BIGINT FK | Tidak | — |
-| `kuota_min` | INT UNSIGNED | Tidak | BR-15 |
-| `kuota_maks` | INT UNSIGNED | Tidak | ≥ `kuota_min`; boleh dinaikkan selama periode (BR-20) |
-| `slot_terpakai` | INT UNSIGNED | Tidak | Penghitung Masuk Kuota + NPD Terbit (BR-16); dikunci dengan `lockForUpdate()` saat penempatan kuota (NFR-27) |
+| `kuota_min` | INT UNSIGNED | Tidak | BR-15. Tidak ada kuota maksimum: `kuota_maks`, `slot_terpakai`, dan CHECK terkait dihapus (K-42, `01c_hapus_kuota_maksimum.sql`) |
 | `status` | VARCHAR(30) | Tidak | `berjalan` / `dibatalkan` |
 | `dasar_pembatalan` | VARCHAR(30) | Ya | `kuota_minimum` / `kesepakatan` (BR-24) |
 | `alasan_pembatalan` | TEXT | Ya | Wajib jika `kesepakatan` |
@@ -314,7 +309,7 @@ Peminatan yang dibuka pada satu periode pendaftaran, sekaligus tempat kuota dan 
 | `nomor_pendaftaran` | VARCHAR(20) | Tidak | **UNIQUE**, format `PV-{TAHUN}-{NO_URUT_6_DIGIT}` (contoh `PV-2026-000418`). Dibangkitkan saat Draf pertama kali disimpan, tidak berubah. Nomor urut per tahun diambil dari penghitung di `pengaturans` (kunci `urut_nomor_pendaftaran_{tahun}`) yang dikunci `FOR UPDATE` dalam transaksi pembuatan (BR-68, K-37). |
 | `user_id` | BIGINT FK → `users` | Tidak | — |
 | `peminatan_periode_id` | BIGINT FK | Tidak | Terkunci setelah Diajukan (BR-09) |
-| `status` | VARCHAR(30) | Tidak | `draf`, `diajukan`, `perlu_revisi`, `masuk_kuota`, `daftar_tunggu`, `npd_terbit`, `tidak_tertampung`, `dibatalkan` |
+| `status` | VARCHAR(30) | Tidak | `draf`, `diajukan`, `perlu_revisi`, `masuk_kuota`, `npd_terbit`, `dibatalkan` (Daftar Tunggu & Tidak Tertampung ditiadakan, K-42) |
 | `nama_lengkap` | VARCHAR(150) | Ya | Data formulir (K-31) |
 | `nik_terenkripsi` | TEXT | Ya | NIK terenkripsi AES-256 (K-31); tampil tersamar (NFR-12) |
 | `nik_hash` | CHAR(64) | Ya | HMAC-SHA256 NIK dengan kunci terpisah `NIK_HMAC_KEY` (bukan `APP_KEY`, K-36) untuk pencarian/pengecekan duplikat tanpa mendekripsi. Kunci dipisah agar rotasi `APP_KEY` tidak mengubah nilai `nik_hash`. |
@@ -324,9 +319,8 @@ Peminatan yang dibuka pada satu periode pendaftaran, sekaligus tempat kuota dan 
 | `alamat` | TEXT | Ya | — |
 | `asal_sekolah` | VARCHAR(150) | Ya | — |
 | `tahun_lulus` | YEAR | Ya | *Field* terakhir formulir (K-31) |
-| `waktu_pengajuan` | TIMESTAMP | Ya | Dasar FIFO Daftar Tunggu (BR-18); `NULL` selama Draf |
+| `waktu_pengajuan` | TIMESTAMP | Ya | Urutan antrean verifikasi (FR-18); `NULL` selama Draf. Tetap `NULL` bila Draf dibatalkan saat periode ditutup → tidak pernah tampil di sisi admin (BR-64, T-35) |
 | `waktu_masuk_kuota` | TIMESTAMP | Ya | Dasar batas 7 hari (BR-21) |
-| `nomor_urut_tunggu` | INT UNSIGNED | Ya | Ditampilkan di *tracker* (FR-15) |
 | `durasi_semester_snapshot` | TINYINT UNSIGNED | Ya | Durasi saat mendaftar (BR-43) |
 | `alasan_batal` | VARCHAR(255) | Ya | Mis. "Tidak melunasi formulir dalam 7 hari", "Periode pendaftaran ditutup sebelum formulir diajukan" (BR-65) |
  
@@ -403,6 +397,8 @@ Peminatan yang dibuka pada satu periode pendaftaran, sekaligus tempat kuota dan 
 | `peserta_didik_id` | BIGINT FK | Ya | `NULL` untuk tagihan formulir |
 | `periode_akademik_id` | BIGINT FK | Ya | Diisi untuk tagihan semester |
 | `tarif_id` | BIGINT FK → `tarifs` | Tidak | Versi tarif yang dipakai |
+| `rekening_institusi_id` | BIGINT FK → `rekening_institusis` | Ya | Rekening tujuan saat terbit (BR-71, `01d`) |
+| `rekening_bank`, `rekening_nomor`, `rekening_atas_nama` | VARCHAR | Ya | *Snapshot* rekening tujuan saat terbit; penggantian rekening tidak mengubah tagihan lama (BR-71) |
 | `jenis` | VARCHAR(20) | Tidak | `formulir` / `semester` |
 | `semester_ke` | TINYINT UNSIGNED | Ya | — |
 | `nominal_dasar` | BIGINT UNSIGNED | Tidak | *Snapshot* tarif (BR-28) |
@@ -428,6 +424,9 @@ Kolom `updated_at` bertipe `TIMESTAMP(6)` dan dipakai sebagai nilai `versi` untu
 | `mime`, `ukuran` | VARCHAR / INT | Tidak | — |
 | `sha256` | CHAR(64) | Tidak | **UNIQUE** — menolak bukti identik (BR-37) |
 | `diunggah_pada` | TIMESTAMP | Tidak | — |
+| `tanggal_transfer` | DATE | Ya | Data pengiriman wajib di formulir, tidak boleh melebihi hari ini (BR-72, `01d`) |
+| `nominal_transfer` | BIGINT UNSIGNED | Ya | Rupiah; selisih dari tagihan hanya peringatan (BR-72) |
+| `bank_pengirim`, `nama_pengirim` | VARCHAR | Ya | BR-72 |
 | `keputusan` | VARCHAR(20) | Tidak | `menunggu` / `diterima` / `ditolak` |
 | `alasan` | TEXT | Ya | Wajib jika `ditolak` (BR-38) |
 | `diverifikasi_oleh` | BIGINT FK → `users` | Ya | Admin Keuangan / Super Admin |
@@ -439,7 +438,7 @@ Kolom `updated_at` bertipe `TIMESTAMP(6)` dan dipakai sebagai nilai `versi` untu
 |---|---|---|---|
 | `pendaftaran_id` | BIGINT FK | Tidak | Satu pendaftaran dapat memiliki lebih dari satu refund (K-31) |
 | `user_id` | BIGINT FK | Tidak | Penerima |
-| `sebab` | VARCHAR(40) | Tidak | `peminatan_dibatalkan` / `tidak_tertampung` (BR-47); daftar sebab dapat bertambah sesuai persyaratan |
+| `sebab` | VARCHAR(40) | Tidak | `peminatan_dibatalkan` (BR-47; `tidak_tertampung` dihapus K-42); daftar sebab dapat bertambah sesuai persyaratan |
 | `nominal` | BIGINT UNSIGNED | Tidak | Jumlah `refund_items` yang disertakan (BR-48) |
 | `nama_bank` | VARCHAR(100) | Ya | — |
 | `no_rekening_terenkripsi` | TEXT | Ya | AES-256 (BR-50, NFR-06) |
@@ -485,17 +484,17 @@ Kolom `updated_at` bertipe `TIMESTAMP(6)` dan dipakai sebagai nilai `versi` untu
 ### 3.19 `pengaturans`
 | Kolom | Tipe | Null | Keterangan |
 |---|---|---|---|
-| `kunci` | VARCHAR(80) | Tidak | **UNIQUE**, mis. `batas_pelunasan_formulir_hari`, `format_npd`, `urut_nomor_pendaftaran_2026`, `masa_berlaku_ekspor_jam` |
+| `kunci` | VARCHAR(80) | Tidak | **UNIQUE**, mis. `batas_pelunasan_formulir_hari`, `jatuh_tempo_semester_hari_sebelum`, `pengingat_tagihan_hari` (`[7, 1]`, P12), `rollover_peringatan_hari`, `format_npd`, `kode_unik_rentang`, `masa_berlaku_ekspor_jam`, `ukuran_maks_unggah_kb`, `login_batas_gagal`, `login_kunci_menit`, `sesi_admin_menit`, `sesi_peserta_menit`, `urut_nomor_pendaftaran_2026` |
 | `nilai` | JSON | Tidak | — |
 | `keterangan` | VARCHAR(255) | Ya | — |
 | `diubah_oleh` | BIGINT FK → `users` | Ya | Super Admin; `NULL` untuk penghitung yang diubah sistem |
  
-Menyimpan parameter yang dapat diubah tanpa mengubah kode (NFR-40), termasuk penghitung nomor urut pendaftaran per tahun (BR-68) dan masa berlaku file ekspor (default 24 jam, BR-67).
+Menyimpan parameter yang dapat diubah tanpa mengubah kode (NFR-40), termasuk penghitung nomor urut pendaftaran per tahun (BR-68) dan masa berlaku file ekspor (default 24 jam, BR-67). Super Admin mengubah parameter lewat HW-47; perubahan berlaku langsung dan tercatat `ubah_pengaturan` (P12). Penghitung `urut_*` tidak tampil di HW-47; `kode_unik_rentang` dikunci 001–999 (keputusan T-33).
  
 ### 3.20 `konten_cms`
 | Kolom | Tipe | Null | Keterangan |
 |---|---|---|---|
-| `bagian` | VARCHAR(40) | Tidak | `jadwal` / `pengumuman` / `alur` / `kontak` |
+| `bagian` | VARCHAR(40) | Tidak | `jadwal` / `pengumuman` / `alur` / `kontak` / `faq` (FAQ dari Figma HW-01/HW-46, A-95) |
 | `judul` | VARCHAR(200) | Tidak | — |
 | `isi` | LONGTEXT | Tidak | — |
 | `status` | VARCHAR(20) | Tidak | `draf` / `terbit` (FR-10) |
@@ -539,7 +538,7 @@ Ditambahkan di P01 (keputusan pemilik proyek 25-11-2026, temuan T-16). Sumber: `
 
 - Satu baris = satu rekening untuk satu jenis tagihan; rekening yang sama boleh aktif untuk kedua jenis (dua baris, A-62).
 - `pv_app`: SELECT, INSERT, UPDATE (tanpa DELETE, BR-70).
-- Kaitan ke `tagihans` (`rekening_institusi_id` + *snapshot* bank/nomor/atas nama, BR-71) **belum ada**: ditambahkan di P05.
+- Kaitan ke `tagihans` (`rekening_institusi_id` + *snapshot* bank/nomor/atas nama, BR-71) ditambahkan di P05 lewat `01d_tagihan_snapshot_pengiriman.sql` (§3.14).
 
 ---
  
@@ -560,14 +559,14 @@ Ditambahkan di P01 (keputusan pemilik proyek 25-11-2026, temuan T-16). Sumber: `
 ## 5. Catatan Desain
  
 1. **`peminatan_periodes` sebagai pusat kuota.** Kuota, slot terpakai, dan status pembatalan melekat pada pasangan peminatan–periode, bukan pada peminatan, karena peminatan yang sama bisa dibuka di banyak periode dengan kuota berbeda.
-2. **Penghitung `slot_terpakai`.** Kolom ini dikunci baris (`SELECT ... FOR UPDATE`) saat penempatan kuota, promosi Daftar Tunggu, dan pelepasan slot. Hitungan dari `COUNT(*)` dipakai hanya untuk rekonsiliasi berkala.
+2. **Tanpa penghitung slot (K-42).** Tidak ada kuota maksimum, sehingga `slot_terpakai`, penempatan kuota atomik, dan promosi Daftar Tunggu ditiadakan. Evaluasi kuota minimum menghitung `COUNT(*)` NPD Terbit per `peminatan_periodes` saat dibutuhkan.
 3. **Riwayat, bukan timpa.** Dokumen, verifikasi, tarif, dan bukti pembayaran disimpan sebagai riwayat baris baru, sehingga keputusan lama tetap dapat ditelusuri (FR-17, BR-26).
 4. **Status sebagai VARCHAR.** Nilai status dijaga oleh `spatie/laravel-model-states`, sehingga transisi ilegal ditolak di aplikasi (NFR-28). Transisi baru `draf → dibatalkan` (BR-65) cukup didaftarkan di *state machine* tanpa perubahan skema.
 5. **Data sensitif.** Nomor rekening dan NIK disimpan terenkripsi dengan `APP_KEY`. NIK disertai `nik_hash` (HMAC dengan `NIK_HMAC_KEY`) agar tetap bisa dicari tanpa mendekripsi seluruh data.
-6. **Refund bisa lebih dari satu.** Satu pendaftaran dapat menghasilkan beberapa refund, misalnya refund formulir saat Tidak Tertampung lalu refund lain sesuai persyaratan. Pengaman terhadap pengembalian ganda ada di indeks unik `refund_items.tagihan_id`.
+6. **Refund bisa lebih dari satu.** Satu pendaftaran dapat menghasilkan beberapa refund, misalnya refund awal saat peminatan dibatalkan lalu refund lain sesuai persyaratan. Pengaman terhadap pengembalian ganda ada di indeks unik `refund_items.tagihan_id`.
 7. **VIEW untuk laporan.** `v_antrean_verifikasi_berkas`, `v_rekap_pembayaran`, `v_status_refund`, dan `v_data_pendaftaran` dibuat melalui *migration* dan hanya dibaca akun `pv_report`. VIEW ini tidak memuat NIK, nomor rekening, alamat, maupun *path* file (Dokumen Keamanan Basis Data §7). `v_data_pendaftaran` sudah menyaring `status <> 'draf'` (BR-64) dan dipakai untuk ekspor FR-64 dan arsip periode FR-65; NIK tersamar dibentuk di aplikasi.
 8. **Hak akses per tabel.** Akun `pv_app` tidak memiliki `DELETE` pada tabel domain dan tidak memiliki `UPDATE` pada tabel riwayat (`tarifs`, `dokumen_versis`, `verifikasi_dokumens`, `audit_logs`). Rincian GRANT ada di Dokumen Keamanan Basis Data §5.
-9. **Draf tidak terlihat admin.** Penyaringan Draf diterapkan berlapis: *Policy* Laravel (detail), *query scope* `untukAdmin()` (daftar), dan VIEW `v_data_pendaftaran` (ekspor/laporan/arsip) (BR-64, K-37).
+9. **Draf tidak terlihat admin.** Penyaringan Draf diterapkan berlapis: *Policy* Laravel (detail), *query scope* `untukAdmin()` (daftar), dan VIEW `v_data_pendaftaran` (ekspor/laporan/arsip) (BR-64, K-37). Ketiganya juga mensyaratkan `waktu_pengajuan IS NOT NULL`, sehingga Draf yang dibatalkan saat periode ditutup tetap tidak terlihat (T-35, migration `2026_11_30_000007`).
 10. **File ekspor sementara vs arsip permanen.** File ekspor (FR-64) tidak dicatat di tabel; jejaknya hanya entri `audit_logs` dan file di *disk* `ekspor` yang dihapus setelah 24 jam. Arsip periode dicatat di `arsip_periodes` dan disimpan di *disk* `arsip` yang terpisah, permanen, dan ikut *backup* (NFR-24, NFR-49, K-38).
 ---
  
@@ -584,4 +583,4 @@ Ditambahkan di P01 (keputusan pemilik proyek 25-11-2026, temuan T-16). Sumber: `
 | A-57 | Kolom `pendaftarans.nomor_pendaftaran` berformat `PV-{TAHUN}-{6 digit}`, dibangkitkan saat Draf pertama kali disimpan. | §3.7, §3.19 · BR-68 | Disetujui (K-37) |
 | A-59 | File ekspor berlaku 24 jam; masa berlaku disimpan di `pengaturans`. | §3.19, §5.10 · BR-67 | Disetujui (K-38) |
 | A-60 | Tabel `arsip_periodes`, satu arsip permanen per periode. | §3.21 · BR-69 | Disetujui (K-38) |
-| A-61 | `[ASUMSI]` Format arsip `.xlsx` saja, berisi status per waktu penutupan. | §3.21 | Menunggu konfirmasi |
+| A-61 | Format arsip `.xlsx` saja (lembar Data + Ringkasan), berisi status per waktu penutupan; maksimal 3 percobaan pembuatan. | §3.21 | Disetujui (30-11-2026) |
