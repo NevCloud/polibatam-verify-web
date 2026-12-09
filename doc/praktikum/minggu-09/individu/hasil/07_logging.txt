@@ -1,0 +1,23 @@
+--------------
+-- 7. LOGGING DBMS (sesi root). Gambar 28
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SHOW VARIABLES WHERE Variable_name IN ('general_log', 'general_log_file', 'log_bin', 'log_error', 'log_output', 'time_zone')
+--------------
+
++------------------+------------------------------------+
+| Variable_name    | Value                              |
++------------------+------------------------------------+
+| general_log      | OFF                                |
+| general_log_file | C:\laragon\data\mysql-9\Nev.log    |
+| log_bin          | ON                                 |
+| log_error        | C:\laragon\data\mysql-9\mysqld.log |
+| log_output       | FILE                               |
+| time_zone        | +00:00                             |
++------------------+------------------------------------+
+6 rows in set
+
+Bye

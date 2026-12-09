@@ -1,0 +1,45 @@
+--------------
+-- 5.1 (sesi root) Gambar 21
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+USE kb_p5
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+INSERT INTO Tbl_Latihan_4342501012 (nama_item, kategori, jumlah) VALUES ('Pulpen Dummy', 'ATK', 8)
+--------------
+
+Query OK, 1 row affected
+
+--------------
+SET @obj_id = LAST_INSERT_ID()
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+INSERT INTO audit_logs (actor_id, actor_type, event_type, action, object_type, object_id,
+  route, method, result, status_code, request_id, ip_address)
+VALUES ('fahad_admin', 'admin', 'DATA_INSERT', 'CREATE_LATIHAN', 'tbl_latihan_4342501012', @obj_id,
+  'kb_p5/tbl_latihan_4342501012', 'INSERT', 'SUCCESS', 201, 'req-mfa-0008', '127.0.0.1')
+--------------
+
+Query OK, 1 row affected
+
+--------------
+SELECT * FROM Tbl_Latihan_4342501012
+--------------
+
++----+--------------+----------+--------+---------------------+
+| id | nama_item    | kategori | jumlah | updated_at          |
++----+--------------+----------+--------+---------------------+
+|  2 | Pulpen Dummy | ATK      |      8 | 2026-12-03 16:30:56 |
++----+--------------+----------+--------+---------------------+
+1 row in set
+
+Bye

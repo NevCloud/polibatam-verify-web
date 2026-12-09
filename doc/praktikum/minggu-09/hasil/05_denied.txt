@@ -1,0 +1,14 @@
+--------------
+SELECT audit_id, actor_id, event_type, action, object_id, route, result, status_code
+FROM kb_p5.audit_logs WHERE result = 'DENIED'
+--------------
+
++----------+----------+---------------------+-------------+-----------+-------------+--------+-------------+
+| audit_id | actor_id | event_type          | action      | object_id | route       | result | status_code |
++----------+----------+---------------------+-------------+-----------+-------------+--------+-------------+
+|        4 | 2        | UNAUTHORIZED_ACTION | ASSIGN_ROLE | 2         | /role       | DENIED |         403 |
+|        5 | 2        | UNAUTHORIZED_ACTION | DELETE_USER | 2         | /hapus-user | DENIED |         403 |
++----------+----------+---------------------+-------------+-----------+-------------+--------+-------------+
+2 rows in set (0.006 sec)
+
+Bye

@@ -1,0 +1,42 @@
+--------------
+-- 6. SESI fahad_user. Gambar 26
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+USE kb_p5
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SELECT USER(), CURRENT_USER()
+--------------
+
++----------------------+----------------------+
+| USER()               | CURRENT_USER()       |
++----------------------+----------------------+
+| fahad_user@127.0.0.1 | fahad_user@127.0.0.1 |
++----------------------+----------------------+
+1 row in set
+
+--------------
+UPDATE tbl_latihan_4342501012 SET jumlah = 12 WHERE id = 2
+--------------
+
+Query OK, 1 row affected
+Rows matched: 1  Changed: 1  Warnings: 0
+
+--------------
+SELECT id, nama_item, jumlah FROM tbl_latihan_4342501012
+--------------
+
++----+--------------+--------+
+| id | nama_item    | jumlah |
++----+--------------+--------+
+|  2 | Pulpen Dummy |     12 |
++----+--------------+--------+
+1 row in set
+
+Bye

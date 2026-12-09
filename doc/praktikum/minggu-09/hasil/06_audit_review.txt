@@ -1,0 +1,138 @@
+--------------
+-- Praktikum Minggu 09 · Individu 6 — Audit review (jalankan sebagai root atau akun baca audit).
+--------------
+
+Query OK, 0 rows affected (0.001 sec)
+
+--------------
+-- Ganti ID_ACTOR dengan audit actor_id milik user Anda (lihat hasil langkah 2), dan ID_OBJEK
+--------------
+
+Query OK, 0 rows affected (0.000 sec)
+
+--------------
+-- dengan object_id yang ingin direkonstruksi (mis. id user_NIM pada langkah 4–5).
+--------------
+
+Query OK, 0 rows affected (0.000 sec)
+
+--------------
+USE kb_p5
+--------------
+
+Query OK, 0 rows affected (0.001 sec)
+
+--------------
+-- 1. Seluruh event milik satu actor
+--------------
+
+Query OK, 0 rows affected (0.000 sec)
+
+--------------
+SELECT audit_id, actor_id, event_type, action, object_type, object_id, result, status_code, created_at
+FROM audit_logs
+WHERE actor_id = '2'
+ORDER BY created_at DESC, audit_id DESC
+--------------
+
++----------+----------+---------------------+-------------+-------------+-----------+---------+-------------+---------------------+
+| audit_id | actor_id | event_type          | action      | object_type | object_id | result  | status_code | created_at          |
++----------+----------+---------------------+-------------+-------------+-----------+---------+-------------+---------------------+
+|        5 | 2        | UNAUTHORIZED_ACTION | DELETE_USER | users       | 2         | DENIED  |         403 | 2026-12-03 15:23:41 |
+|        4 | 2        | UNAUTHORIZED_ACTION | ASSIGN_ROLE | users       | 2         | DENIED  |         403 | 2026-12-03 15:23:40 |
+|        3 | 2        | LOGIN_SUCCESS       | LOGIN       | users       | 2         | SUCCESS |         200 | 2026-12-03 15:23:40 |
++----------+----------+---------------------+-------------+-------------+-----------+---------+-------------+---------------------+
+3 rows in set (0.012 sec)
+
+--------------
+-- 2. Semua LOGIN_FAILED
+--------------
+
+Query OK, 0 rows affected (0.000 sec)
+
+--------------
+SELECT audit_id, actor_id, ip_address, result, status_code, details, created_at
+FROM audit_logs
+WHERE event_type = 'LOGIN_FAILED'
+ORDER BY created_at DESC, audit_id DESC
+--------------
+
++----------+----------+------------+---------+-------------+-----------------------------------------------------------------+---------------------+
+| audit_id | actor_id | ip_address | result  | status_code | details                                                         | created_at          |
++----------+----------+------------+---------+-------------+-----------------------------------------------------------------+---------------------+
+|        2 | NULL     | 127.0.0.1  | FAILURE |         401 | {"alasan": "kredensial_salah", "identifier": "us*************"} | 2026-12-03 15:23:40 |
++----------+----------+------------+---------+-------------+-----------------------------------------------------------------+---------------------+
+1 row in set (0.003 sec)
+
+--------------
+-- 3. Seluruh event DENIED / UNAUTHORIZED_ACTION
+--------------
+
+Query OK, 0 rows affected (0.001 sec)
+
+--------------
+SELECT audit_id, actor_id, action, object_type, object_id, status_code, route, created_at
+FROM audit_logs
+WHERE result = 'DENIED' OR event_type = 'UNAUTHORIZED_ACTION'
+ORDER BY created_at DESC, audit_id DESC
+--------------
+
++----------+----------+-------------+-------------+-----------+-------------+-------------+---------------------+
+| audit_id | actor_id | action      | object_type | object_id | status_code | route       | created_at          |
++----------+----------+-------------+-------------+-----------+-------------+-------------+---------------------+
+|        5 | 2        | DELETE_USER | users       | 2         |         403 | /hapus-user | 2026-12-03 15:23:41 |
+|        4 | 2        | ASSIGN_ROLE | users       | 2         |         403 | /role       | 2026-12-03 15:23:40 |
++----------+----------+-------------+-------------+-----------+-------------+-------------+---------------------+
+2 rows in set (0.003 sec)
+
+--------------
+-- 4. Rekonstruksi urutan aktivitas satu object
+--------------
+
+Query OK, 0 rows affected (0.000 sec)
+
+--------------
+SELECT audit_id, event_type, action, actor_id, result, status_code, details, created_at
+FROM audit_logs
+WHERE object_id = '2' AND object_type IN ('user', 'users')
+ORDER BY created_at ASC, audit_id ASC
+--------------
+
++----------+---------------------+-------------+----------+---------+-------------+--------------------------------------------------------------------+---------------------+
+| audit_id | event_type          | action      | actor_id | result  | status_code | details                                                            | created_at          |
++----------+---------------------+-------------+----------+---------+-------------+--------------------------------------------------------------------+---------------------+
+|        3 | LOGIN_SUCCESS       | LOGIN       | 2        | SUCCESS |         200 | NULL                                                               | 2026-12-03 15:23:40 |
+|        4 | UNAUTHORIZED_ACTION | ASSIGN_ROLE | 2        | DENIED  |         403 | NULL                                                               | 2026-12-03 15:23:40 |
+|        5 | UNAUTHORIZED_ACTION | DELETE_USER | 2        | DENIED  |         403 | NULL                                                               | 2026-12-03 15:23:41 |
+|        7 | ROLE_CHANGED        | ASSIGN_ROLE | 1        | SUCCESS |         200 | {"new_role": "role_b_4342501012", "old_role": "role_a_4342501012"} | 2026-12-03 15:23:41 |
++----------+---------------------+-------------+----------+---------+-------------+--------------------------------------------------------------------+---------------------+
+4 rows in set (0.003 sec)
+
+--------------
+-- Ringkasan untuk kesimpulan: jumlah event per jenis dan hasil
+--------------
+
+Query OK, 0 rows affected (0.001 sec)
+
+--------------
+SELECT event_type, result, COUNT(*) AS jumlah
+FROM audit_logs
+GROUP BY event_type, result
+ORDER BY event_type, result
+--------------
+
++---------------------+---------+--------+
+| event_type          | result  | jumlah |
++---------------------+---------+--------+
+| DATA_DELETE         | SUCCESS |      1 |
+| DATA_INSERT         | SUCCESS |      1 |
+| DATA_UPDATE         | SUCCESS |      1 |
+| LOGIN_FAILED        | FAILURE |      1 |
+| LOGIN_SUCCESS       | SUCCESS |      2 |
+| ROLE_CHANGED        | SUCCESS |      1 |
+| TEST_AUDIT          | SUCCESS |      1 |
+| UNAUTHORIZED_ACTION | DENIED  |      2 |
++---------------------+---------+--------+
+8 rows in set (0.013 sec)
+
+Bye

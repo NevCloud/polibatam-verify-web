@@ -28,6 +28,11 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // NFR-25: alamat tim teknis untuk alert proses terjadwal; kosong = hanya log critical.
+    'alert_teknis' => [
+        'email' => env('ALERT_TEKNIS_EMAIL'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

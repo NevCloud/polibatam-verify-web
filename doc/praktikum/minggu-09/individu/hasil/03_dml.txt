@@ -1,0 +1,162 @@
+--------------
+-- 3. DML DATA PENTING (sesi root)
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+USE kb_p5
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- Gambar 12
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+CREATE TABLE Tbl_Latihan_4342501012 (
+  id         INT AUTO_INCREMENT PRIMARY KEY,
+  nama_item  VARCHAR(100) NOT NULL,
+  kategori   VARCHAR(50)  NULL,
+  jumlah     INT          NOT NULL DEFAULT 0,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+)
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SHOW TABLES LIKE 'tbl_latihan%'
+--------------
+
++--------------------------------+
+| Tables_in_kb_p5 (tbl_latihan%) |
++--------------------------------+
+| tbl_latihan_4342501012         |
++--------------------------------+
+1 row in set
+
+--------------
+-- Gambar 13
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+INSERT INTO Tbl_Latihan_4342501012 (nama_item, kategori, jumlah) VALUES ('Map Plastik Dummy', 'ATK', 15)
+--------------
+
+Query OK, 1 row affected
+
+--------------
+SET @obj_id = LAST_INSERT_ID()
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+INSERT INTO audit_logs (actor_id, actor_type, event_type, action, object_type, object_id,
+  route, method, result, status_code, request_id, ip_address)
+VALUES ('fahad_admin', 'admin', 'DATA_INSERT', 'CREATE_LATIHAN', 'tbl_latihan_4342501012', @obj_id,
+  'kb_p5/tbl_latihan_4342501012', 'INSERT', 'SUCCESS', 201, 'req-mfa-0004', '127.0.0.1')
+--------------
+
+Query OK, 1 row affected
+
+--------------
+SELECT * FROM Tbl_Latihan_4342501012
+--------------
+
++----+-------------------+----------+--------+---------------------+
+| id | nama_item         | kategori | jumlah | updated_at          |
++----+-------------------+----------+--------+---------------------+
+|  1 | Map Plastik Dummy | ATK      |     15 | 2026-12-03 16:30:47 |
++----+-------------------+----------+--------+---------------------+
+1 row in set
+
+--------------
+-- Gambar 14
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+UPDATE Tbl_Latihan_4342501012 SET jumlah = 30 WHERE id = 1
+--------------
+
+Query OK, 1 row affected
+Rows matched: 1  Changed: 1  Warnings: 0
+
+--------------
+INSERT INTO audit_logs (actor_id, actor_type, event_type, action, object_type, object_id,
+  route, method, result, status_code, request_id, ip_address, details)
+VALUES ('fahad_admin', 'admin', 'DATA_UPDATE', 'UPDATE_LATIHAN', 'tbl_latihan_4342501012', '1',
+  'kb_p5/tbl_latihan_4342501012', 'UPDATE', 'SUCCESS', 200, 'req-mfa-0005', '127.0.0.1',
+  JSON_OBJECT('changed_fields', JSON_ARRAY('jumlah')))
+--------------
+
+Query OK, 1 row affected
+
+--------------
+SELECT * FROM Tbl_Latihan_4342501012
+--------------
+
++----+-------------------+----------+--------+---------------------+
+| id | nama_item         | kategori | jumlah | updated_at          |
++----+-------------------+----------+--------+---------------------+
+|  1 | Map Plastik Dummy | ATK      |     30 | 2026-12-03 16:30:47 |
++----+-------------------+----------+--------+---------------------+
+1 row in set
+
+--------------
+-- Gambar 15
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+DELETE FROM Tbl_Latihan_4342501012 WHERE id = 1
+--------------
+
+Query OK, 1 row affected
+
+--------------
+INSERT INTO audit_logs (actor_id, actor_type, event_type, action, object_type, object_id,
+  route, method, result, status_code, request_id, ip_address)
+VALUES ('fahad_admin', 'admin', 'DATA_DELETE', 'DELETE_LATIHAN', 'tbl_latihan_4342501012', '1',
+  'kb_p5/tbl_latihan_4342501012', 'DELETE', 'SUCCESS', 200, 'req-mfa-0006', '127.0.0.1')
+--------------
+
+Query OK, 1 row affected
+
+--------------
+SELECT * FROM Tbl_Latihan_4342501012
+--------------
+
+Empty set
+
+--------------
+-- Gambar 16
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SELECT audit_id, event_type, action, actor_id, result, status_code, details, created_at
+FROM audit_logs WHERE object_type = 'tbl_latihan_4342501012' AND object_id = '1'
+ORDER BY created_at, audit_id
+--------------
+
++----------+-------------+----------------+-------------+---------+-------------+--------------------------------+---------------------+
+| audit_id | event_type  | action         | actor_id    | result  | status_code | details                        | created_at          |
++----------+-------------+----------------+-------------+---------+-------------+--------------------------------+---------------------+
+|        4 | DATA_INSERT | CREATE_LATIHAN | fahad_admin | SUCCESS |         201 | NULL                           | 2026-12-03 16:30:47 |
+|        5 | DATA_UPDATE | UPDATE_LATIHAN | fahad_admin | SUCCESS |         200 | {"changed_fields": ["jumlah"]} | 2026-12-03 16:30:47 |
+|        6 | DATA_DELETE | DELETE_LATIHAN | fahad_admin | SUCCESS |         200 | NULL                           | 2026-12-03 16:30:47 |
++----------+-------------+----------------+-------------+---------+-------------+--------------------------------+---------------------+
+3 rows in set
+
+Bye

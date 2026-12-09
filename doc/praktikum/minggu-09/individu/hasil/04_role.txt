@@ -1,0 +1,149 @@
+--------------
+-- 4. PERUBAHAN ROLE (sesi root). Host 127.0.0.1 karena server memakai skip_name_resolve=ON.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+USE kb_p5
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- Gambar 17: ganti <disamarkan> (SAMARKAN di screenshot)
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+CREATE ROLE 'fahad_role_viewer', 'fahad_role_editor'
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+GRANT SELECT ON kb_p5.tbl_latihan_4342501012 TO 'fahad_role_viewer'
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+GRANT SELECT, INSERT, UPDATE ON kb_p5.tbl_latihan_4342501012 TO 'fahad_role_editor'
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+CREATE USER 'fahad_user'@'127.0.0.1' IDENTIFIED BY '<disamarkan>'
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+GRANT 'fahad_role_viewer' TO 'fahad_user'@'127.0.0.1'
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SET DEFAULT ROLE ALL TO 'fahad_user'@'127.0.0.1'
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- Gambar 18
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SHOW GRANTS FOR 'fahad_user'@'127.0.0.1'
+--------------
+
++-----------------------------------------------------------+
+| Grants for fahad_user@127.0.0.1                           |
++-----------------------------------------------------------+
+| GRANT USAGE ON *.* TO `fahad_user`@`127.0.0.1`            |
+| GRANT `fahad_role_viewer`@`%` TO `fahad_user`@`127.0.0.1` |
++-----------------------------------------------------------+
+2 rows in set
+
+--------------
+-- Gambar 19
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+REVOKE 'fahad_role_viewer' FROM 'fahad_user'@'127.0.0.1'
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+GRANT 'fahad_role_editor' TO 'fahad_user'@'127.0.0.1'
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SET DEFAULT ROLE ALL TO 'fahad_user'@'127.0.0.1'
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SHOW GRANTS FOR 'fahad_user'@'127.0.0.1'
+--------------
+
++-----------------------------------------------------------+
+| Grants for fahad_user@127.0.0.1                           |
++-----------------------------------------------------------+
+| GRANT USAGE ON *.* TO `fahad_user`@`127.0.0.1`            |
+| GRANT `fahad_role_editor`@`%` TO `fahad_user`@`127.0.0.1` |
++-----------------------------------------------------------+
+2 rows in set
+
+--------------
+SELECT FROM_USER AS role_name, TO_USER, TO_HOST FROM mysql.role_edges WHERE TO_USER = 'fahad_user'
+--------------
+
++-------------------+------------+-----------+
+| role_name         | TO_USER    | TO_HOST   |
++-------------------+------------+-----------+
+| fahad_role_editor | fahad_user | 127.0.0.1 |
++-------------------+------------+-----------+
+1 row in set
+
+--------------
+-- Gambar 20
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+INSERT INTO audit_logs (actor_id, actor_type, event_type, action, object_type, object_id,
+  route, method, result, status_code, request_id, ip_address, details)
+VALUES ('fahad_admin', 'admin', 'ROLE_CHANGED', 'ASSIGN_ROLE', 'mysql_account', 'fahad_user@127.0.0.1',
+  'mysql-cli/kb_p5', 'GRANT', 'SUCCESS', 200, 'req-mfa-0007', '127.0.0.1',
+  JSON_OBJECT('old_role', 'fahad_role_viewer', 'new_role', 'fahad_role_editor'))
+--------------
+
+Query OK, 1 row affected
+
+--------------
+SELECT audit_id, actor_id AS admin_actor, object_id AS target_user,
+       details->>'$.old_role' AS old_role, details->>'$.new_role' AS new_role, result, created_at
+FROM audit_logs WHERE event_type = 'ROLE_CHANGED'
+--------------
+
++----------+-------------+----------------------+-------------------+-------------------+---------+---------------------+
+| audit_id | admin_actor | target_user          | old_role          | new_role          | result  | created_at          |
++----------+-------------+----------------------+-------------------+-------------------+---------+---------------------+
+|        7 | fahad_admin | fahad_user@127.0.0.1 | fahad_role_viewer | fahad_role_editor | SUCCESS | 2026-12-03 16:30:52 |
++----------+-------------+----------------------+-------------------+-------------------+---------+---------------------+
+1 row in set
+
+Bye

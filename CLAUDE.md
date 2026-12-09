@@ -57,7 +57,7 @@ Alur end-to-end:
 ### Testing & Kualitas
 | Alat | Target |
 |---|---|
-| Pest (PHPUnit) | Coverage ≥ 80% modul kritis. `composer test` di DB MySQL `polibatam_verify_test` (akun `pv_test`, `07_akun_tes_lokal.sql`); 575 tes (574 lulus + 1 uji kinerja opsional `PV_UJI_KINERJA=1`) |
+| Pest (PHPUnit) | Coverage ≥ 80% modul kritis. `composer test` di DB MySQL `polibatam_verify_test` (akun `pv_test`, `07_akun_tes_lokal.sql`); 590 tes (589 lulus + 1 uji kinerja opsional `PV_UJI_KINERJA=1`) |
 | Postman + Newman | API testing |
 | k6 | Load & concurrency testing |
 | Laravel Pint | Code formatting |
@@ -243,6 +243,6 @@ Prioritas bila dokumen bertentangan: Keputusan Klarifikasi Scope > SRS (FR/BR/NF
 | Gantt Chart | `doc/gantt-chart.md` |
 | Paket SQL basis data | `database/paket-db/` (+ `README.md` di dalamnya) |
 | Panduan instalasi lokal | `README.md` (root) |
-| Panduan & hasil uji per paket | `doc/uji/P00.md`–`P12.md` |
+| Panduan & hasil uji per paket | `doc/uji/P00.md`–`P12.md`, `PM.md` (mobile), `PN.md` (NFR) |
 | Registry progres, temuan, riwayat commit | `doc/registry/` |
 | Tabel di luar ERD (framework, Telescope) | `TABEL-DI-LUAR-ERD.md` |

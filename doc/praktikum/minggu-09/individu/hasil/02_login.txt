@@ -1,0 +1,141 @@
+--------------
+-- 2. LOGIN BERHASIL & GAGAL (sesi root, simulasi application layer)
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+USE kb_p5
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- Gambar 6: ganti <disamarkan> dengan password demo Ayu dari modul P5 (SAMARKAN di screenshot)
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SELECT customer_id, name, email FROM customers
+WHERE email = 'ayu@example.test'
+  AND password_salted_hash_demo = SHA2(CONCAT(password_salt_demo, '<disamarkan>'), 256)
+--------------
+
++-------------+------+------------------+
+| customer_id | name | email            |
++-------------+------+------------------+
+|           1 | Ayu  | ayu@example.test |
++-------------+------+------------------+
+1 row in set
+
+--------------
+-- Gambar 7
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+INSERT INTO audit_logs (actor_id, actor_type, event_type, action, object_type, object_id,
+  route, method, result, status_code, request_id, ip_address)
+VALUES ('1', 'customer', 'LOGIN_SUCCESS', 'LOGIN', 'customers', '1', 'simulasi/login', 'POST',
+  'SUCCESS', 200, 'req-mfa-0002', '127.0.0.1')
+--------------
+
+Query OK, 1 row affected
+
+--------------
+SELECT audit_id, actor_id, actor_type, event_type, result, status_code, request_id, details
+FROM audit_logs WHERE event_type = 'LOGIN_SUCCESS'
+--------------
+
++----------+----------+------------+---------------+---------+-------------+--------------+---------+
+| audit_id | actor_id | actor_type | event_type    | result  | status_code | request_id   | details |
++----------+----------+------------+---------------+---------+-------------+--------------+---------+
+|        2 | 1        | customer   | LOGIN_SUCCESS | SUCCESS |         200 | req-mfa-0002 | NULL    |
++----------+----------+------------+---------------+---------+-------------+--------------+---------+
+1 row in set
+
+--------------
+-- Gambar 8: password dummy yang sengaja salah
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SELECT customer_id, name, email FROM customers
+WHERE email = 'bima@example.test'
+  AND password_salted_hash_demo = SHA2(CONCAT(password_salt_demo, 'salahDummy123'), 256)
+--------------
+
+Empty set
+
+--------------
+-- Gambar 9
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+INSERT INTO audit_logs (actor_id, actor_type, event_type, action, route, method,
+  result, status_code, request_id, ip_address, details)
+VALUES (NULL, 'unknown_or_unverified', 'LOGIN_FAILED', 'LOGIN', 'simulasi/login', 'POST',
+  'FAILURE', 401, 'req-mfa-0003', '127.0.0.1',
+  JSON_OBJECT('identifier_samaran', 'bi***@example.test', 'alasan', 'kredensial_tidak_valid'))
+--------------
+
+Query OK, 1 row affected
+
+--------------
+SELECT audit_id, actor_id, actor_type, event_type, result, status_code, details
+FROM audit_logs WHERE event_type = 'LOGIN_FAILED'
+--------------
+
++----------+----------+-----------------------+--------------+---------+-------------+----------------------------------------------------------------------------------+
+| audit_id | actor_id | actor_type            | event_type   | result  | status_code | details                                                                          |
++----------+----------+-----------------------+--------------+---------+-------------+----------------------------------------------------------------------------------+
+|        3 | NULL     | unknown_or_unverified | LOGIN_FAILED | FAILURE |         401 | {"alasan": "kredensial_tidak_valid", "identifier_samaran": "bi***@example.test"} |
++----------+----------+-----------------------+--------------+---------+-------------+----------------------------------------------------------------------------------+
+1 row in set
+
+--------------
+-- Gambar 10
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SELECT audit_id, actor_id, actor_type, event_type, result, status_code, created_at
+FROM audit_logs WHERE event_type IN ('LOGIN_SUCCESS', 'LOGIN_FAILED') ORDER BY audit_id
+--------------
+
++----------+----------+-----------------------+---------------+---------+-------------+---------------------+
+| audit_id | actor_id | actor_type            | event_type    | result  | status_code | created_at          |
++----------+----------+-----------------------+---------------+---------+-------------+---------------------+
+|        2 | 1        | customer              | LOGIN_SUCCESS | SUCCESS |         200 | 2026-12-03 16:30:43 |
+|        3 | NULL     | unknown_or_unverified | LOGIN_FAILED  | FAILURE |         401 | 2026-12-03 16:30:43 |
++----------+----------+-----------------------+---------------+---------+-------------+---------------------+
+2 rows in set
+
+--------------
+-- Gambar 11
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SELECT audit_id, event_type,
+       LOWER(CONCAT_WS('|', actor_id, route, request_id, CAST(details AS CHAR)))
+         REGEXP 'password|pass|token|secret|salah' AS ada_secret
+FROM audit_logs WHERE event_type IN ('LOGIN_SUCCESS', 'LOGIN_FAILED')
+--------------
+
++----------+---------------+------------+
+| audit_id | event_type    | ada_secret |
++----------+---------------+------------+
+|        2 | LOGIN_SUCCESS |          0 |
+|        3 | LOGIN_FAILED  |          0 |
++----------+---------------+------------+
+2 rows in set
+
+Bye
