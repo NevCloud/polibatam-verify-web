@@ -75,9 +75,15 @@ it('NFR-04: kelola track & peminatan hanya Admin Track & Super Admin', function 
     $this->actingAs($u)->post(route('admin.peminatan.store'), [])->assertForbidden();
 })->with(['admin_silau', 'admin_keuangan', 'peserta']);
 
-it('Super Admin juga dapat membuka halaman data master', function () {
+it('Super Admin dapat mengelola track dan peminatan serta membuka halaman data master', function () {
     $sa = buatPengguna('super_admin');
     foreach (['admin.track.index', 'admin.peminatan.index', 'admin.tarif.index', 'admin.kuota.index', 'admin.kuota.dasbor'] as $rute) {
         $this->actingAs($sa)->get(route($rute))->assertOk();
     }
+
+    $this->actingAs($sa)->post(route('admin.track.store'), ['kode' => 'DS', 'nama' => 'Data Science'])->assertSessionHasNoErrors();
+    $track = Track::where('kode', 'DS')->firstOrFail();
+    $this->post(route('admin.peminatan.store'), ['track_id' => $track->id, 'kode' => 'DSML', 'nama' => 'Data Science', 'durasi_semester' => 2])
+        ->assertSessionHasNoErrors();
+    expect(Peminatan::where('kode', 'DSML')->exists())->toBeTrue();
 });

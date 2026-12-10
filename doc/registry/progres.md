@@ -8,7 +8,7 @@ Status: `Rencana` → `Dikerjakan` → `Menunggu Uji` → `Perbaikan` → `Diset
 
 | Paket | Nama | Status | Catatan |
 |---|---|---|---|
-| P00 | Fondasi proyek & UI | Disetujui | Skema, seed, GRANT, Telescope lokal, halaman sistem & komponen FE-0 dari Figma. Sisa: 5 komponen tanpa sumber Figma (dibuat bersama halamannya) |
+| P00 | Fondasi proyek & UI | Disetujui | Skema, seed, GRANT, Telescope lokal, halaman sistem & komponen FE-0 dari Figma. Sisa: 5 komponen tanpa sumber Figma (dibuat bersama halamannya). Akun aplikasi lokal kini memakai `pv_app`, `pv_report`, `pv_migrator` (migrator terkunci); `composer test`: 574 lulus, 1 skip opsional; `composer lint` lulus (05-12-2026) |
 | P01 | Layanan inti | Disetujui | AuditLogger + hash chain, NikHasher, CekVersiData (409), 7 state machine, Notifier, penanganan galat, penyamaran log; tabel `rekening_institusis` (T-16) |
 | P02 | Akun & akses | Disetujui | Registrasi, verifikasi email, login + kunci akun, 2FA TOTP wajib admin (tantangan + pendaftaran), reset password, aktivasi admin 3 langkah, profil & sesi, kelola akun admin (BR-05), sesi tidak aktif 30/60 menit, rate limit 10/menit. Dasbor HW-13/HW-21 masih stub (P03/P12) |
 | P03 | Pendaftaran | Disetujui | Pilih peminatan (Draf + nomor PV-{TAHUN}-{6 digit}, FOR UPDATE), formulir 3 tab (NIK terenkripsi + hash), unggah berkas (magic bytes, ≤ 2 MB, disk privat, URL bertanda tangan 15 menit, progres), ajukan (BR-07/08/09, event FormulirDiajukan), revisi dokumen Ditolak, dasbor + status & riwayat, kartu pendaftar PDF (A-63), notifikasi in-app. Tagihan formulir terhubung di P05 |
@@ -78,8 +78,8 @@ FE: `Belum` → `Selesai`. Data: `Stub` → `Terhubung`.
 | HW-30 | `/admin/refund` | `admin/keuangan/refund/index` | P09 | Selesai | Terhubung | Menunggu Uji | Daftar refund (Admin Keuangan) |
 | HW-31 | `/admin/refund/{id}` | `admin/keuangan/refund/show` | P09 | Selesai | Terhubung | Menunggu Uji | Proses refund (pencocokan mutasi, rekening lengkap, bukti transfer) |
 | HW-32 | `/admin/rekap` | `admin/keuangan/rekap/index` | P05 | Selesai | Terhubung | Disetujui | Rekap & ekspor keuangan |
-| HW-33 | `/admin/track` | `admin/track/track/index` | P07 | Selesai | Terhubung | Disetujui | Track (tanpa kolom deskripsi Figma) |
-| HW-34 | `/admin/peminatan` | `admin/track/peminatan/index` | P07 | Selesai | Terhubung | Disetujui | Peminatan (kuota dipindah ke HW-36) |
+| HW-33 | `/admin/track` | `admin/track/track/index` | P07 | Selesai | Terhubung | Disetujui | Track (tanpa kolom deskripsi Figma; menu Admin Track & Super Admin) |
+| HW-34 | `/admin/peminatan` | `admin/track/peminatan/index` | P07 | Selesai | Terhubung | Disetujui | Peminatan (kuota dipindah ke HW-36; menu Admin Track & Super Admin) |
 | HW-35 | `/admin/tarif`, `/admin/peminatan/{kode}/tarif` | `admin/track/tarif/{index,show}` | P07 | Selesai | Terhubung | Disetujui | Ringkasan tarif berlaku + tarif berversi per peminatan & riwayat |
 | HW-36 | `/admin/kuota` | `admin/track/kuota/index` | P07 | Selesai | Terhubung | Disetujui | Kuota minimum per periode (K-42) |
 | HW-37 | `/admin/kuota/dasbor` | `admin/track/kuota/dasbor` | P07 | Selesai | Terhubung | Disetujui | Dasbor kuota |
