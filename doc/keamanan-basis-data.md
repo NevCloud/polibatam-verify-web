@@ -317,7 +317,7 @@ DB_REPORT_PASSWORD=********
  
 | Kontrol | Ketentuan | Evidence |
 |---|---|---|
-| `.env` tidak masuk Git | Pola `.env*` di `.gitignore` (menutup juga salinan seperti `.env copy`); repositori hanya berisi `.env.example` tanpa nilai (tes `KonfigurasiTest`) | Isi `.gitignore` + `git log --all -- .env` kosong. Catatan: `.env copy` pernah ter-*commit* di repositori lama (T-41) |
+| `.env` tidak masuk Git | Pola `.env*` di `.gitignore` (menutup juga salinan seperti `.env copy`); repositori hanya berisi `.env.example` tanpa nilai (tes `KonfigurasiTest`) | Isi `.gitignore` + `git log --all -- .env` kosong. Lihat T-41 |
 | Pemindaian *secret* | `gitleaks detect` dijalankan di CI sebelum *merge* | Laporan gitleaks tanpa temuan |
 | Hak akses file | `.env` milik user aplikasi, `chmod 640`; file `*.cnf` operasional `chmod 600` | `ls -l` tersanitasi |
 | Tidak tampil di layar *error* | `APP_DEBUG=false` di staging dan produksi, sehingga halaman *error* tidak membocorkan variabel lingkungan | Tangkapan layar halaman 500 generik |

@@ -1,0 +1,38 @@
+--------------
+SELECT audit_id, actor_id, actor_type, event_type, result, status_code, route, method, ip_address, details
+FROM kb_p5.audit_logs WHERE event_type IN ('LOGIN_SUCCESS','LOGIN_FAILED') ORDER BY audit_id
+--------------
+
++----------+----------+-----------------------+---------------+---------+-------------+--------+--------+------------+-----------------------------------------------------------------+
+| audit_id | actor_id | actor_type            | event_type    | result  | status_code | route  | method | ip_address | details                                                         |
++----------+----------+-----------------------+---------------+---------+-------------+--------+--------+------------+-----------------------------------------------------------------+
+|        2 | NULL     | unknown_or_unverified | LOGIN_FAILED  | FAILURE |         401 | /login | POST   | 127.0.0.1  | {"alasan": "kredensial_salah", "identifier": "us*************"} |
+|        3 | 2        | user                  | LOGIN_SUCCESS | SUCCESS |         200 | /login | POST   | 127.0.0.1  | NULL                                                            |
+|        6 | 1        | user                  | LOGIN_SUCCESS | SUCCESS |         200 | /login | POST   | 127.0.0.1  | NULL                                                            |
++----------+----------+-----------------------+---------------+---------+-------------+--------+--------+------------+-----------------------------------------------------------------+
+3 rows in set (0.006 sec)
+
+--------------
+SELECT COUNT(*) AS secret_di_details FROM kb_p5.audit_logs WHERE LOWER(CAST(details AS CHAR)) REGEXP 'password|token|secret'
+--------------
+
++-------------------+
+| secret_di_details |
++-------------------+
+|                 0 |
++-------------------+
+1 row in set (0.004 sec)
+
+--------------
+SELECT username, LEFT(password_hash, 4) AS awal_hash, role FROM kb_p5.p9_users
+--------------
+
++------------------+-----------+-------------------+
+| username         | awal_hash | role              |
++------------------+-----------+-------------------+
+| admin_4342501012 | $2y$      | admin             |
+| user_4342501012  | $2y$      | role_b_4342501012 |
++------------------+-----------+-------------------+
+2 rows in set (0.003 sec)
+
+Bye

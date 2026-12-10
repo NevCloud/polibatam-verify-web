@@ -1,0 +1,165 @@
+--------------
+-- Praktikum Minggu 09 · Individu 3 — Audit DML pada tabel latihan di DB-PBL (jalankan sebagai root).
+--------------
+
+Query OK, 0 rows affected (0.001 sec)
+
+--------------
+-- Ganti SEMUA "4342501012" dengan NIM Anda sebelum dijalankan (Find & Replace).
+--------------
+
+Query OK, 0 rows affected (0.001 sec)
+
+--------------
+-- Tabel latihan BUKAN data penting nyata. Jejak audit ditulis ke kb_p5.audit_logs lewat trigger,
+--------------
+
+Query OK, 0 rows affected (0.001 sec)
+
+--------------
+-- sehingga audit_logs milik aplikasi PBL (append-only + hash chain) tidak tersentuh.
+--------------
+
+Query OK, 0 rows affected (0.002 sec)
+
+--------------
+USE polibatam_verify
+--------------
+
+Query OK, 0 rows affected (0.002 sec)
+
+--------------
+CREATE TABLE IF NOT EXISTS Tbl_Latihan_4342501012 (
+  id    INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  nama  VARCHAR(100) NOT NULL,
+  nilai INT          NOT NULL
+)
+--------------
+
+Query OK, 0 rows affected (0.350 sec)
+
+--------------
+DROP TRIGGER IF EXISTS trg_latihan_4342501012_ai
+--------------
+
+Query OK, 0 rows affected, 1 warning (0.078 sec)
+
+--------------
+DROP TRIGGER IF EXISTS trg_latihan_4342501012_au
+--------------
+
+Query OK, 0 rows affected, 1 warning (0.060 sec)
+
+--------------
+DROP TRIGGER IF EXISTS trg_latihan_4342501012_ad
+--------------
+
+Query OK, 0 rows affected, 1 warning (0.030 sec)
+
+--------------
+CREATE TRIGGER trg_latihan_4342501012_ai AFTER INSERT ON Tbl_Latihan_4342501012 FOR EACH ROW
+  INSERT INTO kb_p5.audit_logs (actor_id, actor_type, event_type, action, object_type, object_id, result, details)
+  VALUES (CURRENT_USER(), 'database_account', 'DATA_INSERT', 'CREATE_LATIHAN', 'Tbl_Latihan_4342501012', NEW.id, 'SUCCESS',
+          JSON_OBJECT('session_user', USER()))
+--------------
+
+Query OK, 0 rows affected (0.164 sec)
+
+--------------
+CREATE TRIGGER trg_latihan_4342501012_au AFTER UPDATE ON Tbl_Latihan_4342501012 FOR EACH ROW
+  INSERT INTO kb_p5.audit_logs (actor_id, actor_type, event_type, action, object_type, object_id, result, details)
+  VALUES (CURRENT_USER(), 'database_account', 'DATA_UPDATE', 'UPDATE_LATIHAN', 'Tbl_Latihan_4342501012', NEW.id, 'SUCCESS',
+          JSON_OBJECT('session_user', USER(), 'changed_fields', CONCAT_WS(',',
+            IF(NOT (OLD.nama <=> NEW.nama), 'nama', NULL),
+            IF(NOT (OLD.nilai <=> NEW.nilai), 'nilai', NULL))))
+--------------
+
+Query OK, 0 rows affected (0.136 sec)
+
+--------------
+-- DELETE: identifier dicatat dari OLD sebelum baris hilang (slide 12).
+--------------
+
+Query OK, 0 rows affected (0.001 sec)
+
+--------------
+CREATE TRIGGER trg_latihan_4342501012_ad AFTER DELETE ON Tbl_Latihan_4342501012 FOR EACH ROW
+  INSERT INTO kb_p5.audit_logs (actor_id, actor_type, event_type, action, object_type, object_id, result, details)
+  VALUES (CURRENT_USER(), 'database_account', 'DATA_DELETE', 'DELETE_LATIHAN', 'Tbl_Latihan_4342501012', OLD.id, 'SUCCESS',
+          JSON_OBJECT('session_user', USER()))
+--------------
+
+Query OK, 0 rows affected (0.130 sec)
+
+--------------
+-- Satu INSERT, satu UPDATE, satu DELETE pada baris yang sama
+--------------
+
+Query OK, 0 rows affected (0.001 sec)
+
+--------------
+INSERT INTO Tbl_Latihan_4342501012 (nama, nilai) VALUES ('data latihan', 70)
+--------------
+
+Query OK, 1 row affected (0.087 sec)
+
+--------------
+SET @id = LAST_INSERT_ID()
+--------------
+
+Query OK, 0 rows affected (0.007 sec)
+
+--------------
+UPDATE Tbl_Latihan_4342501012 SET nilai = 85 WHERE id = @id
+--------------
+
+Query OK, 1 row affected (0.053 sec)
+Rows matched: 1  Changed: 1  Warnings: 0
+
+--------------
+DELETE FROM Tbl_Latihan_4342501012 WHERE id = @id
+--------------
+
+Query OK, 1 row affected (0.060 sec)
+
+--------------
+-- Audit trail berdasarkan object_id yang sama (urut waktu)
+--------------
+
+Query OK, 0 rows affected (0.001 sec)
+
+--------------
+SELECT audit_id, event_type, action, actor_id, object_type, object_id, result, details, created_at
+FROM kb_p5.audit_logs
+WHERE object_type = 'Tbl_Latihan_4342501012' AND object_id = @id
+ORDER BY audit_id
+--------------
+
++----------+-------------+----------------+----------------+------------------------+-----------+---------+---------------------------------------------------------------+---------------------+
+| audit_id | event_type  | action         | actor_id       | object_type            | object_id | result  | details                                                       | created_at          |
++----------+-------------+----------------+----------------+------------------------+-----------+---------+---------------------------------------------------------------+---------------------+
+|        8 | DATA_INSERT | CREATE_LATIHAN | root@localhost | Tbl_Latihan_4342501012 | 1         | SUCCESS | {"session_user": "root@localhost"}                            | 2026-12-03 15:23:49 |
+|        9 | DATA_UPDATE | UPDATE_LATIHAN | root@localhost | Tbl_Latihan_4342501012 | 1         | SUCCESS | {"session_user": "root@localhost", "changed_fields": "nilai"} | 2026-12-03 15:23:49 |
+|       10 | DATA_DELETE | DELETE_LATIHAN | root@localhost | Tbl_Latihan_4342501012 | 1         | SUCCESS | {"session_user": "root@localhost"}                            | 2026-12-03 15:23:49 |
++----------+-------------+----------------+----------------+------------------------+-----------+---------+---------------------------------------------------------------+---------------------+
+3 rows in set (0.009 sec)
+
+--------------
+-- Bukti nama tabel di server (lower_case_table_names)
+--------------
+
+Query OK, 0 rows affected (0.001 sec)
+
+--------------
+SELECT TABLE_NAME FROM information_schema.TABLES
+WHERE TABLE_SCHEMA = 'polibatam_verify' AND TABLE_NAME LIKE 'tbl_latihan%'
+--------------
+
++------------------------+
+| TABLE_NAME             |
++------------------------+
+| tbl_latihan_4342501012 |
++------------------------+
+1 row in set (0.021 sec)
+
+Bye

@@ -1,0 +1,26 @@
+--------------
+-- 6. (sesi root) Gambar 27
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+USE kb_p5
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SELECT audit_id, actor_id, actor_type, event_type, object_id,
+       details->>'$.session_user' AS session_user, request_id, created_at
+FROM audit_logs WHERE actor_type = 'database_account'
+--------------
+
++----------+----------------+------------------+-------------+-----------+----------------------+------------+---------------------+
+| audit_id | actor_id       | actor_type       | event_type  | object_id | session_user         | request_id | created_at          |
++----------+----------------+------------------+-------------+-----------+----------------------+------------+---------------------+
+|       10 | root@localhost | database_account | DATA_UPDATE | 2         | fahad_user@127.0.0.1 | NULL       | 2026-12-03 16:31:14 |
++----------+----------------+------------------+-------------+-----------+----------------------+------------+---------------------+
+1 row in set
+
+Bye

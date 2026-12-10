@@ -1412,17 +1412,17 @@ P1 -> DB : Tagihan Belum Bayar/Ditolak dengan jatuh tempo\n= hari ini + 7 atau h
 loop setiap tagihan
   P1 -> N : pengingat ke pemilik
 end
+S -> P3 : jalankan
+P3 -> DB : Tagihan semester dengan jatuh_tempo NULL
+opt ada
+  P3 -> N : notifikasi ke Super Admin (SD-23)
+end
  
 == 08.00 WIB ==
 S -> P2 : jalankan
 P2 -> DB : Periode akademik ≤ H-14 yang belum di-rollover
 opt ada
   P2 -> N : peringatan ke Super Admin (diulang harian)
-end
-S -> P3 : jalankan
-P3 -> DB : Tagihan semester dengan jatuh_tempo NULL
-opt ada
-  P3 -> N : notifikasi ke Super Admin (SD-23)
 end
  
 == Setiap jam ==

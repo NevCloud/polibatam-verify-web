@@ -1,0 +1,37 @@
+--------------
+DESCRIBE audit_logs
+--------------
+
++-------------+-----------------+------+-----+-------------------+-------------------+
+| Field       | Type            | Null | Key | Default           | Extra             |
++-------------+-----------------+------+-----+-------------------+-------------------+
+| audit_id    | bigint unsigned | NO   | PRI | NULL              | auto_increment    |
+| actor_id    | varchar(100)    | YES  |     | NULL              |                   |
+| actor_type  | varchar(50)     | YES  |     | NULL              |                   |
+| event_type  | varchar(60)     | NO   |     | NULL              |                   |
+| action      | varchar(60)     | YES  |     | NULL              |                   |
+| object_type | varchar(100)    | YES  |     | NULL              |                   |
+| object_id   | varchar(100)    | YES  |     | NULL              |                   |
+| route       | varchar(255)    | YES  |     | NULL              |                   |
+| method      | varchar(10)     | YES  |     | NULL              |                   |
+| result      | varchar(30)     | NO   |     | NULL              |                   |
+| status_code | int             | YES  |     | NULL              |                   |
+| request_id  | varchar(100)    | YES  |     | NULL              |                   |
+| ip_address  | varchar(45)     | YES  |     | NULL              |                   |
+| details     | json            | YES  |     | NULL              |                   |
+| created_at  | timestamp       | YES  |     | CURRENT_TIMESTAMP | DEFAULT_GENERATED |
++-------------+-----------------+------+-----+-------------------+-------------------+
+15 rows in set (0.049 sec)
+
+--------------
+SELECT @@time_zone, NOW(), CONVERT_TZ(NOW(), '+00:00', '+07:00') AS sekarang_wib
+--------------
+
++-------------+---------------------+---------------------+
+| @@time_zone | NOW()               | sekarang_wib        |
++-------------+---------------------+---------------------+
+| +00:00      | 2026-12-03 15:24:01 | 2026-12-03 22:24:01 |
++-------------+---------------------+---------------------+
+1 row in set (0.007 sec)
+
+Bye

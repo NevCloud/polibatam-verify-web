@@ -357,7 +357,7 @@ Akun uji lokal (dari `06_seed_dummy_lokal.sql`, password `Uji12345!`, **khusus l
 
 Setiap paket memuat FE dan BE yang saling terhubung. **Gantt** menunjukkan tugas `G-xx` padanannya. Urutan paket mengikuti alur status pendaftaran (K-01).
 
-Status terkini setiap paket ada di `doc/registry/progres.md` (per 02-12-2026: P00–P08 Disetujui, P09–P12 Menunggu Uji, PM1–PM3 dan PN Rencana).
+Status terkini setiap paket ada di `doc/registry/progres.md` (per 09-12-2026: P00–P08 Disetujui; P09–P12, PM1–PM3, dan PN Menunggu Uji).
 
 | Paket | Nama | Gantt | Cakupan utama | Bergantung pada |
 |---|---|---|---|---|
@@ -642,7 +642,7 @@ Mulai paralel dengan P00 memakai data mock (G-25 kontrak API sudah dari arsitekt
 | HM-05 | Notifikasi | `features/notifikasi` | `/notifikasi` |
 | HM-06, 07 | Profil, konfirmasi logout | `features/profil` `[ASUMSI]` | `/me`, `POST /auth/logout` |
 
-Setup: `dio` + interceptor (token, 401, 409), `flutter_riverpod`, `go_router` (keduanya `[ASUMSI]`), `flutter_secure_storage`, `freezed` + `json_serializable`, `intl` (`id_ID`), `pdfx`/`photo_view` `[ASUMSI]`; widget `PV/M *` (App Bar, Header Besar, Hero Sapaan, Quick Info, List Item, Doc Thumb, Nav Item, Bottom Nav).
+Setup (keputusan pemilik 09-12-2026, lapisan data ringan): `dio` + interceptor (token, 401, 409), `flutter_secure_storage`, `PvRepository` (`ApiRepository` / `MockRepository` lewat `--dart-define=USE_MOCK=true`) disediakan `RepositoryScope`; state `StatefulWidget`, navigasi `Navigator` bawaan, model kelas Dart dengan `fromJson` (tanpa riverpod, go_router, freezed); `pdfx` untuk PDF; widget `PV/M *` (App Bar, Header Besar, Hero Sapaan, Quick Info, List Item, Doc Thumb, Nav Item, Bottom Nav).
 
 **PM2 — Admin SILAU (G-28)**
 
@@ -653,7 +653,7 @@ Setup: `dio` + interceptor (token, 401, 409), `flutter_riverpod`, `go_router` (k
 | HM-11 | Detail verifikasi berkas | `features/verifikasi_berkas` |
 | HM-12–14 | Periksa dokumen, form penolakan, validasi alasan kosong | `features/verifikasi_berkas`, `penampil_berkas` |
 | HM-15, 16 | Konfirmasi selesaikan, hasil tersimpan | `features/verifikasi_berkas` |
-| HM-17–22 | **Fast Verify** per dokumen (petunjuk, kartu, geser kanan/kiri, ringkasan pendaftar, antrean selesai) | `features/verifikasi_berkas/fast_verify` |
+| HM-17–22 | **Fast Verify** per dokumen (petunjuk, kartu, geser kanan/kiri, ringkasan pendaftar, antrean selesai) | `features/fast_verify_berkas` |
 
 **PM3 — Admin Keuangan, kondisi sistem, integrasi (G-29–G-32)**
 
@@ -662,26 +662,26 @@ Setup: `dio` + interceptor (token, 401, 409), `flutter_riverpod`, `go_router` (k
 | HM-23 | Dashboard Admin Keuangan | `features/dasbor` |
 | HM-24, 25 | Antrean pembayaran, detail | `features/verifikasi_pembayaran` |
 | HM-26–28 | Form penolakan, konfirmasi Lunas, hasil + NPD terbit | `features/verifikasi_pembayaran` |
-| HM-29–32 | **Fast Verify** per tagihan | `features/verifikasi_pembayaran/fast_verify` |
-| HM-33–37 | Konflik 409, sesi berakhir 401, tanpa koneksi, akses ditolak 403, antrean kosong | `core/widgets/state` |
+| HM-29–32 | **Fast Verify** per tagihan | `features/fast_verify_pembayaran` |
+| HM-33–37 | Konflik 409, sesi berakhir 401, tanpa koneksi, akses ditolak 403, antrean kosong | `system/widgets`, `data/repository_scope.dart` (`tanganiGalat`) |
 
-**Aturan Fast Verify (BR-74, AE-08):** satu kartu = satu objek; geser kanan Valid hanya bila seluruh kriteria *checklist* dicentang; geser kiri wajib alasan; tersedia tombol sebagai alternatif gestur; tagihan formulir yang belum lolos gerbang ganda tidak masuk antrean Keuangan; tidak ada aksi massal.
+**Aturan Fast Verify (BR-74, AE-08):** satu kartu = satu objek; geser kanan Valid hanya bila seluruh kriteria *checklist* dicentang; geser kiri wajib alasan; tersedia tombol sebagai alternatif gestur; tagihan formulir yang belum lolos gerbang ganda tidak masuk antrean Keuangan; tidak ada aksi massal. Keputusan langsung tersimpan lewat API dan diaudit, jadi tidak ada "Urungkan" (T-46).
 **Uji wajib:** widget test alur verifikasi, 409 → dialog + muat ulang, 401 → login, token hanya di secure storage, berkas tidak tersimpan permanen, menu hanya sesuai peran dari `/me`.
 
 ---
 
 ### PN — Gerbang NFR Lintas Modul
 
-Dikerjakan setelah paket fungsional `Disetujui`. Sebagian berupa pekerjaan operasional yang saya jalankan sendiri; Claude Code membantu menyiapkan skrip, konfigurasi, dan tes.
+Dikerjakan setelah paket fungsional `Disetujui`. Sebagian berupa pekerjaan operasional yang saya jalankan sendiri; Claude Code membantu menyiapkan skrip, konfigurasi, dan tes. Status per 09-12-2026: bagian Claude Code selesai (`tests/Feature/PN/`, `tests/k6/`, `deploy/`, Newman 31/31) dan **Menunggu Uji**; pengukuran k6 di staging, uji restore, SSL Labs, SPF/DKIM/DMARC, cakupan PCOV, usability/WCAG dijalankan pemilik (panduan `doc/uji/PN.md`).
 
 | Gerbang | NFR | Isi | Pelaksana | Gantt |
 |---|---|---|---|---|
 | N-1 Keamanan aplikasi & API | NFR-04, 05, 08, 09 | TST-43–67 (UAS-02–12): autentikasi, otorisasi/IDOR, token, injeksi, CSRF/XSS; risk register, mitigasi, retest | Saya + Claude Code | G-33, G-34 |
 | N-2 Kualitas | NFR-41 | Newman semua modul; cakupan Pest ≥ 80% untuk kuota, tagihan, NPD, rollover, refund | Claude Code | G-35 |
 | N-3 Beban & konkurensi | NFR-14, 20, 27 | k6: 500 pengguna bersamaan, 5.000 pendaftaran/periode, p95 baca ≤ 2 dtk, tulis ≤ 3 dtk, slot terakhir ≥ 50 simultan | Claude Code (skrip), saya (jalankan) | G-36 |
-| N-4 Keandalan & backup | NFR-24, 25 | Backup harian DB + disk `arsip` ke lokasi terpisah, uji restore, alert setelah 3 kegagalan job | Saya + Claude Code | G-39–G-41 |
+| N-4 Keandalan & backup | NFR-24, 25 | Backup harian DB + disk `arsip` ke lokasi terpisah, uji restore, alert setelah 3 kegagalan job (`PemantauJadwal`, `ALERT_TEKNIS_EMAIL`, A-101) | Saya + Claude Code | G-39–G-41 |
 | N-5 Kapasitas & ketersediaan | NFR-21, 22, 23 | Web *stateless*, queue terpisah, uptime 99,5%/99,9%, pemeliharaan di luar 08.00–22.00 | Saya | G-39 |
-| N-6 Privasi & retensi | NFR-11, 13 | Persetujuan privasi tercatat; job retensi (Should); arsip dikecualikan | Claude Code | — |
+| N-6 Privasi & retensi | NFR-11, 13 | Persetujuan privasi tercatat; `retensi:anonimkan` bulanan (pendaftaran Dibatalkan ≥ 5 tahun, A-100); arsip dikecualikan | Claude Code | — |
 | N-7 Usability & kompatibilitas | NFR-33, 36, 37, 38 | 360 px, WCAG 2.1 AA (axe/Lighthouse ≥ 90), uji lintas browser, uji usability ≥ 5 responden | Saya | G-37 |
 | N-8 Email produksi | NFR-44–46 | SMTP Polibatam atau paket berbayar; SPF, DKIM, DMARC | Saya | G-40 |
 | N-9 Deploy | NFR-01, 42 | Linux, Nginx + PHP-FPM, HTTPS TLS ≥ 1.2 + HSTS, BL-07/17/21 di Linux, penetration test | Saya + Claude Code | G-39–G-43 |

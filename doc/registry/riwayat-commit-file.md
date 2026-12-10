@@ -1,7 +1,8 @@
 # Daftar File per Commit (P00–P12)
 
-Lampiran [riwayat-commit.md](riwayat-commit.md): file yang masuk di setiap commit riwayat baru untuk repo baru (branch `docs/sinkron-p01-p12`, belum di-push).
+Lampiran [riwayat-commit.md](riwayat-commit.md): file yang masuk di setiap commit riwayat baru untuk repo baru (sampai branch `docs/pembaruan-dokumen` → `3982d68`, belum di-push).
 Dibuat otomatis dari `git show --name-status` pada 2 Desember 2026. Status: **tambah** = file baru, **ubah** = file diubah, **hapus** = file dihapus.
+Kalau commit dibuat ulang manual: `git add` persis file di tabel tiap commit, dengan isi file pada commit tersebut (`git show <hash>:<file>`), bukan isi akhir.
 
 ---
 
@@ -306,8 +307,6 @@ Dibuat otomatis dari `git show --name-status` pada 2 Desember 2026. Status: **ta
 
 </details>
 
----
-
 ## `feat/p01-layanan-inti`
 
 ### 6. `dbf0ff3` · 03-12-2026 09:21 WIB
@@ -403,8 +402,6 @@ Dibuat otomatis dari `git show --name-status` pada 2 Desember 2026. Status: **ta
 
 </details>
 
----
-
 ## `feat/p02-akun-akses`
 
 ### 8. `87c05b8` · 04-12-2026 09:05 WIB
@@ -478,8 +475,6 @@ Dibuat otomatis dari `git show --name-status` pada 2 Desember 2026. Status: **ta
 
 </details>
 
----
-
 ## `feat/p03-pendaftaran`
 
 ### 11. `8758a6e` · 05-12-2026 09:12 WIB
@@ -545,8 +540,6 @@ Dibuat otomatis dari `git show --name-status` pada 2 Desember 2026. Status: **ta
 
 </details>
 
----
-
 ## `feat/p04-verifikasi-berkas`
 
 ### 14. `6c4b223` · 06-12-2026 09:28 WIB
@@ -595,8 +588,6 @@ Dibuat otomatis dari `git show --name-status` pada 2 Desember 2026. Status: **ta
 | tambah | `tests/Feature/P04/VerifikasiBerkasTest.php` |
 
 </details>
-
----
 
 ## `feat/p05-tagihan-pembayaran`
 
@@ -699,8 +690,6 @@ Dibuat otomatis dari `git show --name-status` pada 2 Desember 2026. Status: **ta
 
 </details>
 
----
-
 ## `feat/p06-api-v1`
 
 ### 20. `3f9acb7` · 08-12-2026 09:34 WIB
@@ -792,8 +781,6 @@ Dibuat otomatis dari `git show --name-status` pada 2 Desember 2026. Status: **ta
 
 </details>
 
----
-
 ## `feat/p07-data-master`
 
 ### 24. `0cccbb0` · 09-12-2026 09:19 WIB
@@ -863,8 +850,6 @@ Dibuat otomatis dari `git show --name-status` pada 2 Desember 2026. Status: **ta
 
 </details>
 
----
-
 ## `feat/p08-publik-cms`
 
 ### 27. `60072ff` · 10-12-2026 09:41 WIB
@@ -927,8 +912,6 @@ Dibuat otomatis dari `git show --name-status` pada 2 Desember 2026. Status: **ta
 
 </details>
 
----
-
 ## `feat/p09-refund`
 
 ### 30. `4adf287` · 11-12-2026 09:14 WIB
@@ -986,8 +969,6 @@ Dibuat otomatis dari `git show --name-status` pada 2 Desember 2026. Status: **ta
 
 </details>
 
----
-
 ## `feat/p10-periode-rollover`
 
 ### 33. `3c6a1b2` · 12-12-2026 09:32 WIB
@@ -1044,8 +1025,6 @@ Dibuat otomatis dari `git show --name-status` pada 2 Desember 2026. Status: **ta
 | tambah | `tests/Feature/P10/RolloverTest.php` |
 
 </details>
-
----
 
 ## `feat/p11-data-arsip`
 
@@ -1121,8 +1100,6 @@ Dibuat otomatis dari `git show --name-status` pada 2 Desember 2026. Status: **ta
 
 </details>
 
----
-
 ## `feat/p12-pengaturan-audit`
 
 ### 40. `88ea67b` · 14-12-2026 09:08 WIB
@@ -1176,8 +1153,6 @@ Dibuat otomatis dari `git show --name-status` pada 2 Desember 2026. Status: **ta
 | tambah | `tests/Feature/P12/AdminP12Test.php` |
 
 </details>
-
----
 
 ## `docs/sinkron-p01-p12`
 
@@ -1238,5 +1213,118 @@ Dibuat otomatis dari `git show --name-status` pada 2 Desember 2026. Status: **ta
 |---|---|
 | tambah | `doc/praktikum/laporan-minggu-08-security-assessment.docx` |
 | tambah | `doc/praktikum/laporan-minggu-08-security-assessment.md` |
+
+</details>
+
+## `fix/instalasi-keamanan`
+
+### 46. `7bb4da3` · 16-12-2026 09:12 WIB
+
+**fix(p00): perbaiki konfigurasi instalasi lokal Windows** — 6 file (6 ubah)
+
+<details><summary>Lihat daftar file</summary>
+
+| Status | File |
+|---|---|
+| ubah | `.env.example` |
+| ubah | `composer.json` |
+| ubah | `database/paket-db/README.md` |
+| ubah | `database/paket-db/ops/my.ini.baseline` |
+| ubah | `package-lock.json` |
+| ubah | `tests/Feature/P00/KonfigurasiTest.php` |
+
+</details>
+
+### 47. `a44a246` · 16-12-2026 11:03 WIB
+
+**docs: panduan instalasi lokal dan laporan uji instalasi** — 3 file (2 tambah, 1 ubah)
+
+<details><summary>Lihat daftar file</summary>
+
+| Status | File |
+|---|---|
+| tambah | `LAPORAN-INSTALASI.md` |
+| tambah | `OLD_README.md` |
+| ubah | `README.md` |
+
+</details>
+
+### 48. `162f061` · 16-12-2026 14:26 WIB
+
+**fix(keamanan): masking Telescope (T-43) dan perbarui Symfony 8.2 (T-45)** — 3 file (3 ubah)
+
+<details><summary>Lihat daftar file</summary>
+
+| Status | File |
+|---|---|
+| ubah | `TABEL-DI-LUAR-ERD.md` |
+| ubah | `app/Providers/AppServiceProvider.php` |
+| ubah | `composer.lock` |
+
+</details>
+
+## `docs/pembaruan-dokumen`
+
+### 49. `071d535` · 17-12-2026 09:31 WIB
+
+**docs: sinkronkan spesifikasi dan diagram dengan implementasi** — 16 file (16 ubah)
+
+<details><summary>Lihat daftar file</summary>
+
+| Status | File |
+|---|---|
+| ubah | `CLAUDE.md` |
+| ubah | `doc/PRD-CLAUDE-CODE.md` |
+| ubah | `doc/activity-diagram.md` |
+| ubah | `doc/arsitektur-teknologi.md` |
+| ubah | `doc/class-diagram.md` |
+| ubah | `doc/daftar halaman web.md` |
+| ubah | `doc/deskripsi-singkat-project.md` |
+| ubah | `doc/erd.md` |
+| ubah | `doc/gantt-chart.md` |
+| ubah | `doc/implementasi-basis-data.md` |
+| ubah | `doc/keamanan-basis-data.md` |
+| ubah | `doc/keputusan-klasifikasi-scope.md` |
+| ubah | `doc/pain-points.md` |
+| ubah | `doc/sequence-diagram.md` |
+| ubah | `doc/srs-fr-br.md` |
+| ubah | `doc/use-case.md` |
+
+</details>
+
+### 50. `fd1e5db` · 17-12-2026 13:48 WIB
+
+**docs(uji): perbarui panduan dan hasil uji P00-P12** — 13 file (13 ubah)
+
+<details><summary>Lihat daftar file</summary>
+
+| Status | File |
+|---|---|
+| ubah | `doc/uji/P00.md` |
+| ubah | `doc/uji/P01.md` |
+| ubah | `doc/uji/P02.md` |
+| ubah | `doc/uji/P03.md` |
+| ubah | `doc/uji/P04.md` |
+| ubah | `doc/uji/P05.md` |
+| ubah | `doc/uji/P06.md` |
+| ubah | `doc/uji/P07.md` |
+| ubah | `doc/uji/P08.md` |
+| ubah | `doc/uji/P09.md` |
+| ubah | `doc/uji/P10.md` |
+| ubah | `doc/uji/P11.md` |
+| ubah | `doc/uji/P12.md` |
+
+</details>
+
+### 51. `3982d68` · 17-12-2026 16:05 WIB
+
+**docs(registry): perbarui progres dan temuan** — 2 file (2 ubah)
+
+<details><summary>Lihat daftar file</summary>
+
+| Status | File |
+|---|---|
+| ubah | `doc/registry/progres.md` |
+| ubah | `doc/registry/temuan.md` |
 
 </details>

@@ -7,6 +7,7 @@ use App\Services\Pengaturan;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Database\Events\TransactionRolledBack;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\ViewErrorBag;
@@ -45,6 +46,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        if ($this->app->isProduction()) {
+            URL::forceScheme('https'); // NFR-01: semua tautan (termasuk URL bertanda tangan) memakai HTTPS
+        }
+
         // Kunci rantai audit dilepas setelah rollback (afterCommit tidak terpanggil saat rollback).
         Event::listen(TransactionRolledBack::class, function (TransactionRolledBack $e): void {
             app(AuditLogger::class)->setelahRollback($e->connection->transactionLevel());

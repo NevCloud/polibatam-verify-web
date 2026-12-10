@@ -1,0 +1,18 @@
+### 1.2 login gagal (user_4342501012, password dummy salah)
+HTTP 401
+ Latihan Audit Aplikasi Latihan Audit Trail Login gagal: username atau password salah. Coba lagi 
+### 1.2 login berhasil (user_4342501012)
+HTTP 200
+ Latihan Audit Aplikasi Latihan Audit Trail Masuk sebagai user_4342501012 (role: role_a_4342501012 ) Login berhasil. Lanjut 
+### 1.5 user_4342501012 coba Ubah role (khusus admin)
+HTTP 403
+ Latihan Audit Aplikasi Latihan Audit Trail Masuk sebagai user_4342501012 (role: role_a_4342501012 ) 403 Forbidden : fungsi ini hanya untuk admin. Tidak ada data yang diubah. Kembali 
+### 1.5 user_4342501012 coba Hapus user (khusus admin)
+HTTP 403
+ Latihan Audit Aplikasi Latihan Audit Trail Masuk sebagai user_4342501012 (role: role_a_4342501012 ) 403 Forbidden : fungsi ini hanya untuk admin. Tidak ada data yang diubah. Kembali 
+### 1.4 login admin (admin_4342501012)
+HTTP 200
+ Latihan Audit Aplikasi Latihan Audit Trail Masuk sebagai admin_4342501012 (role: admin ) Login berhasil. Lanjut 
+### 1.4 admin ubah role user_4342501012 -> role_b
+HTTP 200
+ Latihan Audit Aplikasi Latihan Audit Trail Masuk sebagai admin_4342501012 (role: admin ) Role user_4342501012: role_a_4342501012 → role_b_4342501012 Kembali 

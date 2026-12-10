@@ -1,0 +1,68 @@
+--------------
+-- 5.2-5.3 SESI BARU sebagai user biasa:  mysql -ufahad_user -p -h127.0.0.1
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+USE kb_p5
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- Gambar 22
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SELECT USER(), CURRENT_USER(), CURRENT_ROLE()
+--------------
+
++----------------------+----------------------+-------------------------+
+| USER()               | CURRENT_USER()       | CURRENT_ROLE()          |
++----------------------+----------------------+-------------------------+
+| fahad_user@127.0.0.1 | fahad_user@127.0.0.1 | `fahad_role_editor`@`%` |
++----------------------+----------------------+-------------------------+
+1 row in set
+
+--------------
+SELECT id, nama_item, kategori, jumlah FROM tbl_latihan_4342501012
+--------------
+
++----+--------------+----------+--------+
+| id | nama_item    | kategori | jumlah |
++----+--------------+----------+--------+
+|  2 | Pulpen Dummy | ATK      |      8 |
++----+--------------+----------+--------+
+1 row in set
+
+--------------
+-- Gambar 23 (dua ERROR 1142 = evidence)
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+DELETE FROM tbl_latihan_4342501012 WHERE id = 2
+--------------
+
+ERROR 1142 (42000) at line 7: DELETE command denied to user 'fahad_user'@'127.0.0.1' for table 'tbl_latihan_4342501012'
+--------------
+SELECT COUNT(*) AS jumlah_baris FROM tbl_latihan_4342501012 WHERE id = 2
+--------------
+
++--------------+
+| jumlah_baris |
++--------------+
+|            1 |
++--------------+
+1 row in set
+
+--------------
+INSERT INTO audit_logs (event_type, result) VALUES ('FAKE_EVENT', 'SUCCESS')
+--------------
+
+ERROR 1142 (42000) at line 9: INSERT command denied to user 'fahad_user'@'127.0.0.1' for table 'audit_logs'
+Bye

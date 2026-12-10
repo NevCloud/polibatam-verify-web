@@ -167,6 +167,8 @@ DB_MIGRATOR_PASSWORD="<password pv_migrator>"
 DB_TEST_DATABASE=polibatam_verify_test
 DB_TEST_USERNAME=pv_test
 DB_TEST_PASSWORD="<password pv_test>"
+
+ALERT_TEKNIS_EMAIL=                    # opsional: penerima email bila proses terjadwal gagal 3x berturut-turut
 ```
 
 Bagian email sudah mengarah ke Mailpit (`127.0.0.1:1025`), dan queue/sesi/cache memakai driver `database`, jadi tidak perlu diubah.
@@ -310,6 +312,9 @@ Hasil yang diharapkan: semua lulus, 1 dilewati. Yang dilewati adalah tes kinerja
 | [`LAPORAN-INSTALASI.md`](LAPORAN-INSTALASI.md) | Catatan error dan perbaikan dari uji instalasi 2 Desember 2026 |
 | [`database/paket-db/README.md`](database/paket-db/README.md) | Detail paket basis data: akun, ketentuan, backup & restore, peringatan teknis |
 | [`doc/PRD-CLAUDE-CODE.md`](doc/PRD-CLAUDE-CODE.md) | Aturan kerja, struktur folder, pembagian paket P00–P12 |
-| [`doc/uji/`](doc/uji/) | Panduan uji manual per paket |
+| [`doc/uji/`](doc/uji/) | Panduan uji manual per paket (`P00`–`P12`), mobile (`PM.md`), dan gerbang NFR (`PN.md`) |
 | [`doc/srs-fr-br.md`](doc/srs-fr-br.md), [`doc/srs-nfr.md`](doc/srs-nfr.md) | Kebutuhan fungsional, business rule, dan non-fungsional |
 | `postman/` | Dokumentasi REST API v1 (Scribe) dan koleksi Postman untuk aplikasi mobile admin |
+| [`tests/k6/`](tests/k6/README.md) | Skrip uji beban k6 (baca & tulis konkuren) |
+| [`deploy/`](deploy/README.md) | Contoh konfigurasi Nginx dan Supervisor untuk server Linux |
+| `../polibatam_verify_mobile` | Repo terpisah aplikasi mobile Flutter (Admin SILAU & Admin Keuangan) |

@@ -1,0 +1,35 @@
+--------------
+SELECT CURRENT_USER()
+--------------
+
++------------------+
+| CURRENT_USER()   |
++------------------+
+| p9_app@127.0.0.1 |
++------------------+
+1 row in set (0.002 sec)
+
+--------------
+SHOW GRANTS
+--------------
+
++-------------------------------------------------------------------------------------+
+| Grants for p9_app@127.0.0.1                                                         |
++-------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `p9_app`@`127.0.0.1`                                          |
+| GRANT SELECT, INSERT ON `kb_p5`.`audit_logs` TO `p9_app`@`127.0.0.1`                |
+| GRANT SELECT, INSERT, UPDATE (`role`) ON `kb_p5`.`p9_users` TO `p9_app`@`127.0.0.1` |
++-------------------------------------------------------------------------------------+
+3 rows in set (0.005 sec)
+
+--------------
+UPDATE audit_logs SET result = 'SUCCESS' WHERE audit_id = 2
+--------------
+
+ERROR 1142 (42000) at line 3: UPDATE command denied to user 'p9_app'@'127.0.0.1' for table 'audit_logs'
+--------------
+DELETE FROM audit_logs WHERE audit_id = 2
+--------------
+
+ERROR 1142 (42000) at line 4: DELETE command denied to user 'p9_app'@'127.0.0.1' for table 'audit_logs'
+Bye

@@ -47,17 +47,21 @@ Alur end-to-end:
 |---|---|
 | Framework | Flutter (Dart), stabil terbaru |
 | HTTP | `dio` (interceptor token & error) |
-| State | `flutter_riverpod` [ASUMSI] |
-| Routing | `go_router` [ASUMSI] |
+| State | `StatefulWidget` + `RepositoryScope` (InheritedWidget) — keputusan 09-12-2026, tanpa riverpod |
+| Routing | `Navigator` bawaan (tanpa go_router) |
 | Token storage | `flutter_secure_storage` |
-| Model | `freezed` + `json_serializable` |
+| Model | Kelas Dart biasa dengan `fromJson` (tanpa freezed) |
+| Data | `ApiRepository` (API v1) / `MockRepository` (`--dart-define=USE_MOCK=true`) |
+| Penampil berkas | Gambar/PDF dimuat ke memori (`pdfx`), tidak disimpan di perangkat |
+
+Repo mobile terpisah: `c:\laragon\www\polibatam_verify_mobile` (panduan uji `doc/uji/PM.md`).
 
 **Mobile HANYA untuk Admin SILAU & Admin Keuangan** (verifikasi berkas & pembayaran saja).
 
 ### Testing & Kualitas
 | Alat | Target |
 |---|---|
-| Pest (PHPUnit) | Coverage ≥ 80% modul kritis. `composer test` di DB MySQL `polibatam_verify_test` (akun `pv_test`, `07_akun_tes_lokal.sql`); 575 tes (574 lulus + 1 uji kinerja opsional `PV_UJI_KINERJA=1`) |
+| Pest (PHPUnit) | Coverage ≥ 80% modul kritis. `composer test` di DB MySQL `polibatam_verify_test` (akun `pv_test`, `07_akun_tes_lokal.sql`); 590 tes (589 lulus + 1 uji kinerja opsional `PV_UJI_KINERJA=1`) |
 | Postman + Newman | API testing |
 | k6 | Load & concurrency testing |
 | Laravel Pint | Code formatting |
@@ -86,7 +90,7 @@ Alur end-to-end:
 app/
 ├── Actions/
 │   ├── Akun/            # PeriksaKredensial, CekKodeDuaFaktor, MasukMobile, KelolaAkunAdmin, ...
-│   ├── Pendaftaran/     # PilihPeminatan, SimpanDraf, AjukanFormulir, VerifikasiDokumen, SelesaikanVerifikasi, BatalkanKedaluwarsa
+│   ├── Pendaftaran/     # PilihPeminatan, SimpanDraf, AjukanFormulir, VerifikasiDokumen, SelesaikanVerifikasi, BatalkanKedaluwarsa, AnonimkanRetensi
 │   ├── Tagihan/         # TerbitkanTagihan, UnggahBukti, VerifikasiPembayaran, TerbitkanNpd, KoreksiLunas, KelolaRekening, ...
 │   ├── Kuota/           # AturKuota, BatalkanPeminatan (tanpa kuota maksimum, K-42)
 │   ├── Periode/         # KelolaPeriode, BukaPeriode, TutupPeriode
@@ -96,11 +100,11 @@ app/
 │   ├── Master/, Cms/    # KelolaTrack, KelolaPeminatan, KelolaKontenCms
 │   └── Pengaturan/      # UbahPengaturan, KelolaKriteria
 ├── Queries/             # KatalogQuery, AntreanVerifikasiQuery, AntreanPembayaranQuery, DataPendaftaranQuery, KuotaQuery, RekapKeuanganQuery, AkunAdminQuery
-├── Services/            # AuditLogger, NikHasher, KodeUnikGenerator, NomorPendaftaranGenerator, Penghitung, TarifResolver, Pengaturan, Notifier, CekVersiData, KunciLogin, CabutAkses
+├── Services/            # AuditLogger, NikHasher, KodeUnikGenerator, NomorPendaftaranGenerator, Penghitung, TarifResolver, Pengaturan, Notifier, CekVersiData, KunciLogin, CabutAkses, PemantauJadwal
 ├── States/              # state machine per entitas
 ├── Models/
 ├── Policies/            # PendaftaranPolicy (kepemilikan tagihan/refund dicek di controller; akses admin lewat middleware role)
-├── Jobs/                # EksporLaporan, BuatArsipPeriode, JalankanRollover
+├── Jobs/                # EksporLaporan, BuatArsipPeriode, JalankanRollover, JalankanUlangPerintah
 ├── Events/, Listeners/  # FormulirDiajukan, PeriodeDitutup, PeminatanDibatalkan
 ├── Exceptions/          # SudahDiverifikasi, TransisiTidakSah (409)
 ├── Exports/             # DataPendaftaranExport, ArsipPeriodeExport, RekapKeuanganExport
@@ -141,7 +145,7 @@ app/
 | `pv_migrator` | `mysql_migrator` | Migration saja, dikunci di luar deploy |
 | `pv_backup` | — | mysqldump terjadwal |
 
-Env tambahan: `NIK_HMAC_KEY`, `DB_MIGRATOR_USERNAME/PASSWORD`, `DB_REPORT_USERNAME/PASSWORD`, `FILESYSTEM_ARSIP_*`
+Env tambahan: `NIK_HMAC_KEY`, `DB_MIGRATOR_USERNAME/PASSWORD`, `DB_REPORT_USERNAME/PASSWORD`, `FILESYSTEM_ARSIP_*`, `ALERT_TEKNIS_EMAIL` (penerima alert proses terjadwal)
 
 ---
 
@@ -189,6 +193,9 @@ Env tambahan: `NIK_HMAC_KEY`, `DB_MIGRATOR_USERNAME/PASSWORD`, `DB_REPORT_USERNA
 | `ekspor:bersihkan` | Setiap jam | Hapus file ekspor > `masa_berlaku_ekspor_jam` (24) |
 | `arsip:periksa-integritas` | Tanggal 1, 03.00 WIB | Cek SHA-256 semua arsip periode |
 | `audit:verifikasi-hash` | Harian 02.00 WIB | Cek hash chain audit log |
+| `retensi:anonimkan` | Tanggal 1, 04.00 WIB | Anonimkan pendaftaran Dibatalkan ≥ 5 tahun (NFR-13, A-100) |
+
+Semua jadwal kecuali `audit:verifikasi-hash` dipantau `PemantauJadwal` (NFR-25, A-101): gagal → diulang otomatis 5 menit kemudian; gagal ke-3 berturut-turut → `Log::critical` + email ke `ALERT_TEKNIS_EMAIL`.
 
 ---
 
@@ -243,6 +250,6 @@ Prioritas bila dokumen bertentangan: Keputusan Klarifikasi Scope > SRS (FR/BR/NF
 | Gantt Chart | `doc/gantt-chart.md` |
 | Paket SQL basis data | `database/paket-db/` (+ `README.md` di dalamnya) |
 | Panduan instalasi lokal | `README.md` (root) |
-| Panduan & hasil uji per paket | `doc/uji/P00.md`–`P12.md` |
+| Panduan & hasil uji per paket | `doc/uji/P00.md`–`P12.md`, `PM.md` (mobile), `PN.md` (NFR) |
 | Registry progres, temuan, riwayat commit | `doc/registry/` |
 | Tabel di luar ERD (framework, Telescope) | `TABEL-DI-LUAR-ERD.md` |

@@ -1,0 +1,126 @@
+--------------
+-- 1. TABEL AUDIT TERSTRUKTUR (sesi root)
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+USE kb_p5
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- Gambar 1
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+CREATE TABLE audit_logs (
+  audit_id    BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  actor_id    VARCHAR(100) NULL,
+  actor_type  VARCHAR(50)  NULL,
+  event_type  VARCHAR(60)  NOT NULL,
+  action      VARCHAR(60)  NULL,
+  object_type VARCHAR(100) NULL,
+  object_id   VARCHAR(100) NULL,
+  route       VARCHAR(255) NULL,
+  method      VARCHAR(10)  NULL,
+  result      VARCHAR(30)  NOT NULL,
+  status_code INT NULL,
+  request_id  VARCHAR(100) NULL,
+  ip_address  VARCHAR(45)  NULL,
+  details     JSON NULL,
+  created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+)
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- Gambar 2
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+DESCRIBE audit_logs
+--------------
+
++-------------+-----------------+------+-----+-------------------+-------------------+
+| Field       | Type            | Null | Key | Default           | Extra             |
++-------------+-----------------+------+-----+-------------------+-------------------+
+| audit_id    | bigint unsigned | NO   | PRI | NULL              | auto_increment    |
+| actor_id    | varchar(100)    | YES  |     | NULL              |                   |
+| actor_type  | varchar(50)     | YES  |     | NULL              |                   |
+| event_type  | varchar(60)     | NO   |     | NULL              |                   |
+| action      | varchar(60)     | YES  |     | NULL              |                   |
+| object_type | varchar(100)    | YES  |     | NULL              |                   |
+| object_id   | varchar(100)    | YES  |     | NULL              |                   |
+| route       | varchar(255)    | YES  |     | NULL              |                   |
+| method      | varchar(10)     | YES  |     | NULL              |                   |
+| result      | varchar(30)     | NO   |     | NULL              |                   |
+| status_code | int             | YES  |     | NULL              |                   |
+| request_id  | varchar(100)    | YES  |     | NULL              |                   |
+| ip_address  | varchar(45)     | YES  |     | NULL              |                   |
+| details     | json            | YES  |     | NULL              |                   |
+| created_at  | timestamp       | YES  |     | CURRENT_TIMESTAMP | DEFAULT_GENERATED |
++-------------+-----------------+------+-----+-------------------+-------------------+
+15 rows in set
+
+--------------
+-- Gambar 3
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+INSERT INTO audit_logs (actor_id, actor_type, event_type, action, object_type, object_id,
+  route, method, result, status_code, request_id, ip_address, details)
+VALUES ('fahad_admin', 'admin', 'TEST_AUDIT', 'TEST_INSERT_MANUAL', 'audit_logs', 'TEST-4342501012',
+  'mysql-cli/kb_p5', 'INSERT', 'SUCCESS', 200, 'req-mfa-0001', '127.0.0.1',
+  JSON_OBJECT('catatan', 'uji pencatatan audit manual', 'sumber', 'mysql_cli'))
+--------------
+
+Query OK, 1 row affected
+
+--------------
+-- Gambar 4
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SELECT audit_id, actor_id AS who, event_type AS what, created_at AS `when`,
+       CONCAT(object_type, '#', object_id) AS `where`, result, status_code
+FROM audit_logs WHERE event_type = 'TEST_AUDIT'
+--------------
+
++----------+-------------+------------+---------------------+----------------------------+---------+-------------+
+| audit_id | who         | what       | when                | where                      | result  | status_code |
++----------+-------------+------------+---------------------+----------------------------+---------+-------------+
+|        1 | fahad_admin | TEST_AUDIT | 2026-12-03 16:30:38 | audit_logs#TEST-4342501012 | SUCCESS |         200 |
++----------+-------------+------------+---------------------+----------------------------+---------+-------------+
+1 row in set
+
+--------------
+-- Gambar 5
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SELECT audit_id, JSON_KEYS(details) AS kunci_details, details,
+       LOWER(CAST(details AS CHAR)) REGEXP 'pass|token|secret|key' AS ada_secret
+FROM audit_logs WHERE event_type = 'TEST_AUDIT'
+--------------
+
++----------+-----------------------+-------------------------------------------------------------------+------------+
+| audit_id | kunci_details         | details                                                           | ada_secret |
++----------+-----------------------+-------------------------------------------------------------------+------------+
+|        1 | ["sumber", "catatan"] | {"sumber": "mysql_cli", "catatan": "uji pencatatan audit manual"} |          0 |
++----------+-----------------------+-------------------------------------------------------------------+------------+
+1 row in set
+
+Bye
