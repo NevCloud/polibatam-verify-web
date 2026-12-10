@@ -749,13 +749,12 @@ Format setiap skenario: aktor, tujuan, prasyarat, pemicu, alur utama, alur alter
 1. Penjadwal mendeteksi periode yang sudah melewati tanggal selesai.
 2. Sistem mengubah status periode menjadi Ditutup.
 3. *(Dihapus, K-42)* Tidak ada Daftar Tunggu. Peminatan di bawah kuota minimum ditandai di Evaluasi Kuota (UC-22) untuk diputuskan Super Admin.
-4. Sistem membuat refund untuk yang sudah membayar formulir.
+4. *(Dihapus, K-42, T-30)* Penutupan periode tidak membuat refund. Refund hanya muncul dari pembatalan peminatan oleh Super Admin (UC-22).
 5. Sistem mengubah seluruh pendaftaran **Draf** pada periode tersebut menjadi **Dibatalkan** dengan alasan "Periode pendaftaran ditutup sebelum formulir diajukan" dan mengunci formulirnya. Tidak ada tagihan maupun refund yang dibuat (BR-65).
 6. Sistem mencatat ringkasan eksekusi ke *audit log*, mengirim notifikasi ke seluruh pemilik pendaftaran terdampak, dan membuka evaluasi kuota minimum (UC-22) untuk Super Admin.
 7. **[Include: Membuat arsip periode]** Sistem menjadwalkan pembuatan arsip periode di latar belakang: membuat file Excel berisi seluruh pendaftaran yang sudah diajukan (status per waktu penutupan, NIK tersamar, tanpa Draf) dan lembar ringkasan, menyimpannya permanen di *disk* arsip, mencatat *checksum* SHA-256, lalu mengubah status arsip menjadi Tersedia (BR-69, FR-65).
 **Alur alternatif / eksepsi**
-- **A1 (langkah 4):** Pembayaran formulir masih Menunggu Verifikasi → refund dibuat, tetapi rinciannya wajib dicocokkan Admin Keuangan pada UC-14.
-- **E1 (langkah 3–5):** Proses gagal di tengah → transaksi per batch dibatalkan dan dicoba ulang; proses bersifat idempoten sehingga pendaftaran yang sudah diproses tidak diubah dua kali.
+- **E1 (langkah 5):** Proses gagal di tengah → transaksi per batch dibatalkan dan dicoba ulang; proses bersifat idempoten sehingga pendaftaran yang sudah diproses tidak diubah dua kali.
 - **E2 (langkah 7):** Pembuatan arsip gagal → dicoba ulang otomatis; setelah percobaan habis, status arsip Gagal dan Super Admin menerima notifikasi untuk memicu percobaan ulang dari UC-34.
 - **A2 (langkah 7):** Arsip periode sudah Tersedia → langkah dilewati, arsip tidak dibuat ulang maupun ditimpa.
 ### UC-30 — Mengirim Pengingat & Peringatan
@@ -767,7 +766,7 @@ Format setiap skenario: aktor, tujuan, prasyarat, pemicu, alur utama, alur alter
 **Alur utama**
 1. 07.00 WIB: sistem mengirim pengingat H-7 dan H-1 untuk tagihan Belum Bayar/Ditolak yang memiliki jatuh tempo.
 2. 08.00 WIB: jika *rollover* belum dijalankan pada H-14 sebelum semester dimulai, sistem mengirim peringatan ke Super Admin (diulang setiap hari).
-3. 08.00 WIB: jika ada tagihan semester tanpa jatuh tempo, sistem mengirim notifikasi ke Super Admin.
+3. 07.00 WIB: jika ada tagihan semester tanpa jatuh tempo, sistem mengirim notifikasi ke Super Admin.
 4. Setiap jam: sistem menghapus file ekspor data pendaftaran yang berumur > 24 jam; *disk* arsip periode tidak disentuh (BR-67).
 **Alur alternatif / eksepsi**
 - **E1:** Pengiriman email gagal → dicoba ulang hingga 3 kali; notifikasi *in-app* tetap tersedia (NFR-26).

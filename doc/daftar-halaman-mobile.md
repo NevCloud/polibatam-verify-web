@@ -119,8 +119,20 @@ Setiap simpan keputusan: 409 → dialog konflik → muat ulang
 | Ubah kata sandi di Profil | Di web | K-41 |
 | Tanpa notifikasi | Lonceng notifikasi *in-app* di header | FR-53 |
  
+## Catatan Implementasi (09-12-2026, T-46)
+
+Aplikasi di repo `polibatam_verify_mobile` tersambung ke API v1 nyata. Selisih dari spesifikasi di atas:
+
+- Valid dokumen memakai lembar *checklist* (semua kriteria wajib dicentang); Tolak memakai kriteria dari API (pilih yang tidak terpenuhi dan/atau catatan).
+- Fast Verify Berkas **tanpa Urungkan**: keputusan langsung tersimpan dan diaudit.
+- Penampil berkas/bukti (HM-14, HM-28) memuat isi ke memori (gambar/PDF), tanpa tombol Unduh; berkas tidak disimpan di perangkat.
+- Dasbor tanpa filter laporan dan daftar "pembayaran terverifikasi"; angka dari `/dasbor/ringkasan`.
+- HM-10: filter antrean berupa *chip* status + peminatan (bukan lembar filter jenis/periode/track).
+- Konfirmasi Lunas (HM-30) tidak menebak nomor NPD; Fast Verify Pembayaran juga melewati dialog ini.
+- Status kuota ditampilkan "NPD terbit / kuota min." (K-42).
+
 ## Catatan Terbuka
  
 - **A-64** `[ASUMSI]` Alasan penolakan dibentuk dari kriteria/alasan baku + catatan; minimal salah satu wajib.
-- Ikon masih memakai *placeholder* (kotak/glyph).
+- Ikon memakai Material Icons bawaan Flutter (belum ikon khusus dari Figma).
  

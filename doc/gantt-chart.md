@@ -12,12 +12,13 @@ Disusun berdasarkan seluruh dokumen Project: *Pain Points*, *User Personas*, *Us
 - `[ASUMSI]` menandai detail yang belum dikonfirmasi.
 ---
 
-## 0. Realisasi (per 2 Desember 2026)
+## 0. Realisasi (per 9 Desember 2026)
 
 - **Backend & web P00–P12 selesai 25–30 November 2026** dengan bantuan Claude Code, jauh lebih awal dari rencana G-09 s.d. G-24 (7 Des 2026 – 1 Mar 2027). P00–P08 **Disetujui**; P09–P12 **Menunggu Uji** (`registry/progres.md`).
 - **MS-03** (alur verifikasi end-to-end + API v1) tercapai 26 November 2026. **MS-05** (fitur web lengkap, HW-01–56) tercapai secara kode 30 November 2026; menunggu persetujuan uji P09–P12.
-- Tes otomatis: 575 tes Pest (574 lulus + 1 uji kinerja opsional dilewati). Cakupan ≥ 80% (G-35) belum diukur.
-- Belum dimulai: mobile Flutter (G-26 s.d. G-32, paket PM1–PM3), gerbang NFR lintas modul (PN: k6, Newman, alert proses terjadwal T-25), keamanan UAS (G-33/G-34), UAT, dan deploy Linux (Fase 5–6).
+- **Mobile Flutter (PM1–PM3) dan gerbang NFR (PN) selesai secara kode 9 Desember 2026**: aplikasi Admin SILAU & Admin Keuangan tersambung ke API v1 nyata (repo `polibatam_verify_mobile`), alert proses terjadwal (NFR-25, A-101), anonimisasi retensi (NFR-13, A-100), skrip k6 dan koleksi Newman. Status **Menunggu Uji** (`uji/PM.md`, `uji/PN.md`).
+- Tes otomatis: 590 tes Pest (589 lulus + 1 uji kinerja opsional dilewati), 17 widget test Flutter + 3 uji integrasi API lokal, Newman 31/31, k6 smoke lokal lulus. Cakupan ≥ 80% (G-35) belum diukur (butuh PCOV/Xdebug).
+- Belum dimulai: keamanan UAS (G-33/G-34), uji beban k6 di staging (T-47), UAT, dan deploy Linux (Fase 5–6).
 - Sisa lingkungan lokal: gitleaks (T-05), Nginx `.test` (T-10), migration `000008` + GRANT kriteria di DB lokal (T-37).
 
 ---
@@ -138,13 +139,13 @@ gantt
 | G-23 | Data pendaftaran, ekspor, arsip periode (HW-22–24, HW-27) | Web/Backend | 18 Feb 2027 | 23 Feb 2027 | 4 | G-22 | FR-63–66, US-31–32 | Selesai 30 Nov 2026 (P11, Menunggu Uji) |
 | G-24 | Notifikasi, audit log, akun admin, pengaturan, halaman sistem (HW-44–55) | Web/Backend | 24 Feb 2027 | 1 Mar 2027 | 4 | G-23 | FR-53–56, US-27–29 | Selesai 30 Nov 2026 (P12, Menunggu Uji; halaman sistem di P00, akun admin di P02) |
 | G-25 | Kontrak API v1 (OpenAPI dari arsitektur §6.4) | Mobile | 25 Nov 2026 | 26 Nov 2026 | 2 | — | arsitektur §6 | Selesai 26 Nov 2026 (Scribe: `postman/` OpenAPI + collection, P06) |
-| G-26 | Setup Flutter dan komponen PV/M | Mobile | 27 Nov 2026 | 2 Des 2026 | 4 | G-25 | daftar-halaman-mobile.md, K-41 | Rencana |
-| G-27 | Layar bersama HM-01–07 (login, 2FA, dasbor, notifikasi) | Mobile | 3 Des 2026 | 9 Des 2026 | 5 | G-26 | FR-59–60, FR-53 | Rencana |
-| G-28 | Admin SILAU HM-08–22 termasuk Fast Verify | Mobile | 10 Des 2026 | 21 Des 2026 | 8 | G-27 | FR-18–22, FR-69, BR-74 | Rencana |
-| G-29 | Admin Keuangan HM-23–32 termasuk Fast Verify | Mobile | 22 Des 2026 | 30 Des 2026 | 6 | G-28 | FR-31–35, FR-69 | Rencana |
-| G-30 | Kondisi sistem HM-33–37 | Mobile | 31 Des 2026 | 4 Jan 2027 | 2 | G-29 | FR-61, BR-60 | Rencana |
-| G-31 | Integrasi API nyata | Mobile | 26 Jan 2027 | 1 Feb 2027 | 5 | G-18, G-30 | arsitektur §11 | Rencana |
-| G-32 | Widget test dan perbaikan mobile | Mobile | 2 Feb 2027 | 4 Feb 2027 | 3 | G-31 | arsitektur §3.4 | Rencana |
+| G-26 | Setup Flutter dan komponen PV/M | Mobile | 27 Nov 2026 | 2 Des 2026 | 4 | G-25 | daftar-halaman-mobile.md, K-41 | Selesai 9 Des 2026 (PM1, Menunggu Uji) |
+| G-27 | Layar bersama HM-01–07 (login, 2FA, dasbor, notifikasi) | Mobile | 3 Des 2026 | 9 Des 2026 | 5 | G-26 | FR-59–60, FR-53 | Selesai 9 Des 2026 (PM1, Menunggu Uji) |
+| G-28 | Admin SILAU HM-08–22 termasuk Fast Verify | Mobile | 10 Des 2026 | 21 Des 2026 | 8 | G-27 | FR-18–22, FR-69, BR-74 | Selesai 9 Des 2026 (PM2, Menunggu Uji) |
+| G-29 | Admin Keuangan HM-23–32 termasuk Fast Verify | Mobile | 22 Des 2026 | 30 Des 2026 | 6 | G-28 | FR-31–35, FR-69 | Selesai 9 Des 2026 (PM3, Menunggu Uji) |
+| G-30 | Kondisi sistem HM-33–37 | Mobile | 31 Des 2026 | 4 Jan 2027 | 2 | G-29 | FR-61, BR-60 | Selesai 9 Des 2026 (PM1, Menunggu Uji) |
+| G-31 | Integrasi API nyata | Mobile | 26 Jan 2027 | 1 Feb 2027 | 5 | G-18, G-30 | arsitektur §11 | Selesai 9 Des 2026 (ApiRepository, Menunggu Uji) |
+| G-32 | Widget test dan perbaikan mobile | Mobile | 2 Feb 2027 | 4 Feb 2027 | 3 | G-31 | arsitektur §3.4 | Selesai 9 Des 2026 (17 widget test, Menunggu Uji) |
 | G-33 | Uji keamanan aplikasi dan API (TST-43–67) | Penguji | 26 Jan 2027 | 1 Feb 2027 | 5 | G-18 | keamanan §14–§15, UAS-02–12 | Rencana |
 | G-34 | Vulnerability assessment, risk register, mitigasi, retest | Penguji | 2 Feb 2027 | 4 Feb 2027 | 3 | G-33 | keamanan §17, UAS-14–19 | Rencana |
 | G-35 | Uji integrasi Newman dan cakupan Pest ≥ 80% | QA | 2 Mar 2027 | 8 Mar 2027 | 5 | G-24 | NFR-41 | Rencana |

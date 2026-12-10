@@ -55,7 +55,7 @@ Status di bawah ini dipakai secara konsisten di seluruh *acceptance criteria*.
 > **As a** Calon Peserta, **I want to** membuat akun dengan email dan password, **so that** saya dapat mengisi formulir pendaftaran dan memantau prosesnya.
  
 **Acceptance Criteria**
-- **AC-02.1 (Happy path)** — **Given** email belum terdaftar, **When** calon peserta mengisi email, password, dan konfirmasi password yang valid lalu mengirim, **Then** akun dibuat dengan *role* Calon Peserta dan tautan verifikasi dikirim ke email tersebut.
+- **AC-02.1 (Happy path)** — **Given** email belum terdaftar, **When** calon peserta mengisi email, password, dan konfirmasi password yang valid lalu mengirim, **Then** akun dibuat dengan *role* `peserta` (tampil sebagai Calon Peserta, A-72) dan tautan verifikasi dikirim ke email tersebut.
 - **AC-02.2 (Email duplikat)** — **Given** email sudah terdaftar, **When** registrasi dikirim, **Then** sistem menolak dengan pesan "Email sudah terdaftar".
 - **AC-02.3 (Password lemah)** — **Given** password tidak memenuhi kebijakan password (lihat NFR keamanan), **When** registrasi dikirim, **Then** sistem menolak dan menampilkan syarat password.
 - **AC-02.4 (Belum verifikasi email)** — **Given** akun belum memverifikasi email, **When** pengguna login, **Then** sistem tidak mengizinkan pengisian formulir dan menawarkan pengiriman ulang tautan verifikasi.
@@ -85,7 +85,7 @@ Status di bawah ini dipakai secara konsisten di seluruh *acceptance criteria*.
 - **AC-04.2 (Ajukan)** — **Given** seluruh *field* wajib terisi dan seluruh dokumen wajib terunggah, **When** calon peserta mengajukan formulir, **Then** status pendaftaran menjadi Diajukan dan sistem menerbitkan tagihan formulir (lihat US-06).
 - **AC-04.3 (Field wajib kosong)** — **Given** ada *field* wajib atau dokumen wajib yang belum lengkap, **When** formulir diajukan, **Then** sistem menolak dan menandai bagian yang belum lengkap.
 - **AC-04.4 (Peminatan terkunci)** — **Given** status pendaftaran sudah Diajukan, **When** calon peserta mencoba mengubah track atau peminatan, **Then** sistem tidak mengizinkan perubahan.
-- **AC-04.5 (Satu pendaftaran aktif)** — **Given** akun sudah memiliki pendaftaran yang belum berstatus akhir pada periode berjalan, **When** ia mencoba membuat pendaftaran baru, **Then** sistem menolak.
+- **AC-04.5 (Satu pendaftaran aktif)** — **Given** akun sudah memiliki pendaftaran yang belum berstatus akhir pada periode berjalan, atau masih menjadi Peserta Didik (Belum Aktif, Aktif, atau Tertahan), **When** ia mencoba membuat pendaftaran baru, **Then** sistem menolak (A-90).
 - **AC-04.6 (Tanpa informasi kuota)** — **Given** calon peserta memilih track dan peminatan, **When** halaman pilih peminatan ditampilkan, **Then** sistem tidak menampilkan kuota, sisa kuota, maupun jumlah pendaftar; seluruh peminatan yang memenuhi BR-07 dapat dipilih (K-42).
 - **AC-04.7 (Data formulir & NIK)** — **Given** calon peserta mengisi formulir, **When** formulir disimpan, **Then** sistem menyimpan nama lengkap, NIK, tempat & tanggal lahir, jenis kelamin, no. HP, alamat, asal sekolah, dan tahun lulus; NIK disimpan terenkripsi dan tampil tersamar di antrean admin (K-31).
 - **AC-04.8 (Draf privat)** — **Given** pendaftaran berstatus Draf, **When** admin dengan *role* apa pun membuka antrean verifikasi, daftar data pendaftaran, laporan, ekspor, atau arsip periode, **Then** Draf tersebut tidak tampil dan isinya tidak dapat dibuka; admin hanya melihat jumlah Draf sebagai angka (K-37).
@@ -99,7 +99,7 @@ Status di bawah ini dipakai secara konsisten di seluruh *acceptance criteria*.
 - **AC-05.1 (Happy path)** — **Given** formulir berstatus Draf, **When** calon peserta mengunggah file berformat PDF, JPG, atau PNG berukuran ≤ 2 MB pada slot dokumen, **Then** file tersimpan dan dapat dipratinjau.
 - **AC-05.2 (Format/ukuran salah)** — **Given** file berformat lain atau melebihi batas ukuran, **When** diunggah, **Then** sistem menolak dengan pesan yang menyebutkan format dan ukuran yang diizinkan.
 - **AC-05.3 (Dokumen wajib vs opsional)** — **Given** slot dokumen terdiri dari Ijazah/SKL/Rapor, SKHU/Nilai, dan KTP (wajib) serta Bukti Pendaftaran Polibatam (opsional), **When** formulir diajukan tanpa dokumen opsional, **Then** pengajuan tetap diterima.
-- **AC-05.4 (Ganti file sebelum diajukan)** — **Given** formulir masih berstatus Draf, **When** calon peserta mengganti file pada suatu slot, **Then** file lama digantikan.
+- **AC-05.4 (Ganti file sebelum diajukan)** — **Given** formulir masih berstatus Draf, **When** calon peserta mengganti file pada suatu slot, **Then** file baru menjadi versi aktif dan file lama tetap tersimpan sebagai riwayat; tombol Hapus mengosongkan slot (A-84).
 ### US-06 — Membayar dan mengunggah bukti pembayaran per tagihan
 **Persona:** UP-01 · **Pain Point:** PP-04, PP-05, PP-10, PP-13 · **Prioritas:** Must
  
@@ -131,7 +131,7 @@ Status di bawah ini dipakai secara konsisten di seluruh *acceptance criteria*.
  
 **Acceptance Criteria**
 - **AC-08.1 (Lihat alasan)** — **Given** status pendaftaran Perlu Revisi, **When** calon peserta membuka detail berkas, **Then** setiap dokumen Ditolak menampilkan alasan penolakan dari Admin SILAU.
-- **AC-08.2 (Unggah parsial)** — **Given** satu dokumen Ditolak dan dokumen lain Valid, **When** calon peserta mengunggah ulang dokumen yang ditolak, **Then** hanya dokumen tersebut yang berubah menjadi Menunggu Verifikasi, dokumen Valid tetap Valid, dan status pendaftaran kembali menjadi Diajukan.
+- **AC-08.2 (Unggah parsial)** — **Given** satu dokumen Ditolak dan dokumen lain Valid, **When** calon peserta mengunggah ulang dokumen yang ditolak, **Then** hanya dokumen tersebut yang berubah menjadi Menunggu Verifikasi, dokumen Valid tetap Valid, dan status pendaftaran kembali menjadi Diajukan secara otomatis begitu tidak ada lagi dokumen Ditolak, tanpa tombol "ajukan ulang" (A-82).
 - **AC-08.3 (Dokumen valid terkunci)** — **Given** dokumen berstatus Valid, **When** calon peserta mencoba menggantinya, **Then** sistem tidak mengizinkan.
 - **AC-08.4 (Riwayat)** — **Given** sebuah dokumen pernah ditolak lebih dari sekali, **When** detail dokumen dibuka, **Then** riwayat penolakan beserta alasan dan waktunya tetap tersimpan.
 ---
@@ -184,7 +184,7 @@ Status di bawah ini dipakai secara konsisten di seluruh *acceptance criteria*.
 **Acceptance Criteria**
 - **AC-12.1 (Antrean)** — **Given** tagihan formulir berstatus Menunggu Verifikasi, **When** Admin Keuangan membuka antrean pembayaran formulir, **Then** hanya tagihan milik pendaftaran berstatus Masuk Kuota yang dapat diverifikasi; sisanya tampil dengan keterangan "Menunggu verifikasi berkas".
 - **AC-12.2 (Pencocokan)** — **Given** Admin Keuangan membuka sebuah tagihan, **When** detail tampil, **Then** sistem menampilkan kode referensi, nominal termasuk kode unik, dan pratinjau bukti transfer.
-- **AC-12.3 (Lunas → NPD)** — **Given** pendaftaran Masuk Kuota dan tagihan formulir Menunggu Verifikasi, **When** Admin Keuangan menandai Lunas, **Then** tagihan menjadi Lunas, sistem menerbitkan NPD unik, status pendaftaran menjadi NPD Terbit, *role* akun berubah menjadi Peserta Didik, dan peserta menerima notifikasi berisi NPD.
+- **AC-12.3 (Lunas → NPD)** — **Given** pendaftaran Masuk Kuota dan tagihan formulir Menunggu Verifikasi, **When** Admin Keuangan menandai Lunas, **Then** tagihan menjadi Lunas, sistem menerbitkan NPD unik, status pendaftaran menjadi NPD Terbit, akun tampil sebagai Peserta Didik (*role* teknis tetap `peserta`, A-72), dan peserta menerima notifikasi berisi NPD.
 - **AC-12.4 (Gerbang ganda)** — **Given** pendaftaran belum berstatus Masuk Kuota, **When** ada upaya menandai tagihan formulir Lunas, **Then** sistem menolak.
 - **AC-12.5 (NPD unik)** — **Given** NPD diterbitkan, **When** disimpan, **Then** NPD tidak boleh sama dengan NPD lain dan tidak dapat diubah.
 - **AC-12.6 (Tanpa verifikasi massal)** — **Given** Admin Keuangan memilih beberapa tagihan di antrean, **When** ia mencari aksi massal, **Then** sistem tidak menyediakan aksi Lunas/Ditolak massal; setiap tagihan diputuskan satu per satu dari halaman detail (K-37).
@@ -198,6 +198,7 @@ Status di bawah ini dipakai secara konsisten di seluruh *acceptance criteria*.
 - **AC-13.2 (Alasan wajib)** — **Given** Admin Keuangan menolak, **When** alasan dikosongkan, **Then** sistem tidak menyimpan penolakan.
 - **AC-13.3 (Log)** — **Given** keputusan Lunas atau Ditolak disimpan, **When** tercatat, **Then** sistem menyimpan identitas Admin Keuangan, waktu, keputusan, dan alasan ke *audit log*.
 - **AC-13.4 (Lunas final)** — **Given** tagihan sudah Lunas, **When** ada upaya mengubah statusnya melalui antarmuka biasa, **Then** sistem menolak.
+- **AC-13.5 (Koreksi Lunas)** — **Given** tagihan Lunas perlu dikoreksi, **When** Super Admin mengoreksinya dengan alasan wajib, **Then** tagihan kembali menjadi Menunggu Verifikasi untuk diperiksa ulang Admin Keuangan, koreksi tercatat di *audit log*, peserta dan Admin Keuangan menerima notifikasi, dan NPD yang sudah terbit tidak dibatalkan maupun diterbitkan ulang (BR-40, A-74, A-88).
 ### US-14 — Penerbitan tagihan semester otomatis
 **Persona:** UP-03 · **Pain Point:** PP-11, PP-14 · **Prioritas:** Must
  
@@ -216,7 +217,7 @@ Status di bawah ini dipakai secara konsisten di seluruh *acceptance criteria*.
  
 **Acceptance Criteria**
 - **AC-15.1 (Daftar tagihan)** — **Given** peserta memiliki tagihan, **When** membuka dasbor tagihan, **Then** sistem menampilkan setiap tagihan dengan jenis (Formulir / Semester *N*), kode referensi, nominal, jatuh tempo, status, dan tanggal pelunasan jika Lunas.
-- **AC-15.2 (Pengingat)** — **Given** tagihan berstatus Belum Bayar atau Ditolak, **When** jatuh tempo tinggal 7 hari dan 1 hari, **Then** sistem mengirim pengingat lewat email dan notifikasi aplikasi.
+- **AC-15.2 (Pengingat)** — **Given** tagihan berstatus Belum Bayar atau Ditolak, **When** jatuh tempo tinggal 7 hari dan 1 hari (nilai bawaan, dapat diubah Super Admin, A-99), **Then** sistem mengirim pengingat lewat email dan notifikasi aplikasi.
 - **AC-15.3 (Isolasi data)** — **Given** peserta login, **When** ia mencoba mengakses tagihan milik peserta lain, **Then** sistem menolak akses.
 ### US-16 — Memverifikasi pembayaran semester
 **Persona:** UP-03 · **Pain Point:** PP-10, PP-11 · **Prioritas:** Must
@@ -309,7 +310,7 @@ Status di bawah ini dipakai secara konsisten di seluruh *acceptance criteria*.
 - **AC-22.1 (Tarif semester)** — **Given** peminatan berdurasi *D* semester, **When** Admin Track mengatur tarif, **Then** sistem menyediakan isian nominal untuk semester 1 sampai *D* beserta tanggal berlaku efektif.
 - **AC-22.2 (Tarif formulir)** — **Given** Admin Track mengatur tarif formulir, **When** disimpan dengan tanggal berlaku efektif, **Then** tarif formulir tersimpan per peminatan, dan tagihan formulir peminatan tersebut yang terbit sejak tanggal itu memakai tarif baru (K-20).
 - **AC-22.3 (Riwayat versi)** — **Given** tarif diubah, **When** disimpan, **Then** versi lama tetap tersimpan dan dapat dilihat beserta pengubah dan waktunya.
-- **AC-22.4 (Validasi)** — **Given** nominal ≤ 0 atau tanggal berlaku efektif kosong, **When** disimpan, **Then** sistem menolak.
+- **AC-22.4 (Validasi)** — **Given** nominal ≤ 0 atau tanggal berlaku efektif kosong, tanggal efektif sebelum hari ini (WIB), atau nominal tidak berubah dari versi berlaku, **When** disimpan, **Then** sistem menolak (A-94).
 - **AC-22.5 (Tagihan lama aman)** — **Given** tarif baru berlaku, **When** tagihan lama dibuka, **Then** nominalnya tetap sesuai *snapshot* saat terbit.
 ### US-23 — Mengatur kuota per peminatan
 **Persona:** UP-04 · **Pain Point:** PP-18 · **Prioritas:** Must
@@ -343,7 +344,7 @@ Status di bawah ini dipakai secara konsisten di seluruh *acceptance criteria*.
 **Acceptance Criteria**
 - **AC-25.1 (Buat periode)** — **Given** Super Admin mengisi nama periode, tanggal mulai, dan tanggal selesai, **When** disimpan, **Then** periode tercatat.
 - **AC-25.2 (Validasi tanggal)** — **Given** tanggal selesai lebih awal dari tanggal mulai, atau periode pendaftaran tumpang-tindih dengan periode pendaftaran lain, **When** disimpan, **Then** sistem menolak.
-- **AC-25.3 (Buka/tutup otomatis)** — **Given** periode pendaftaran tersimpan, **When** tanggal mulai dan selesai tercapai, **Then** pendaftaran dibuka dan ditutup otomatis.
+- **AC-25.3 (Buka/tutup otomatis)** — **Given** periode pendaftaran tersimpan, **When** tanggal mulai dan selesai tercapai, **Then** pendaftaran dibuka otomatis pukul 00.00 WIB tanggal mulai dan ditutup pukul 23.59.59 WIB tanggal selesai (A-97).
 ### US-26 — Menjalankan rollover semester massal
 **Persona:** UP-05 · **Pain Point:** PP-16 · **Prioritas:** Must
  
@@ -362,7 +363,7 @@ Status di bawah ini dipakai secara konsisten di seluruh *acceptance criteria*.
 > **As a** Super Admin, **I want to** membuat akun admin, menetapkan *role*, dan menonaktifkan akun, **so that** setiap pengguna hanya mengakses fitur sesuai tanggung jawabnya.
  
 **Acceptance Criteria**
-- **AC-27.1 (Buat admin)** — **Given** Super Admin mengisi nama, email, dan *role* (Admin SILAU, Admin Keuangan, Admin Track, atau Super Admin), **When** disimpan, **Then** akun dibuat dan undangan aktivasi dikirim ke email tersebut.
+- **AC-27.1 (Buat admin)** — **Given** Super Admin mengisi nama, email, dan *role* (Admin SILAU, Admin Keuangan, Admin Track, atau Super Admin), **When** disimpan, **Then** akun dibuat dan undangan aktivasi dikirim ke email tersebut; tautannya berlaku 72 jam, sekali pakai, dan dapat dikirim ulang (A-76).
 - **AC-27.2 (Nonaktifkan)** — **Given** akun admin dinonaktifkan, **When** pemilik akun mencoba login, **Then** sistem menolak, dan sesi yang sedang aktif diakhiri.
 - **AC-27.3 (Batas peran)** — **Given** pengguna login dengan *role* tertentu, **When** ia mengakses fitur di luar hak aksesnya, **Then** sistem menolak (HTTP 403).
 - **AC-27.4 (Super Admin terakhir)** — **Given** hanya tersisa satu Super Admin aktif, **When** ada upaya menonaktifkan atau menurunkan *role*-nya, **Then** sistem menolak.
@@ -383,10 +384,10 @@ Status di bawah ini dipakai secara konsisten di seluruh *acceptance criteria*.
 > **As a** Super Admin, **I want to** memperbarui konten *landing page* tanpa bantuan tim teknis, **so that** informasi publik selalu mutakhir.
  
 **Acceptance Criteria**
-- **AC-29.1 (Ubah konten)** — **Given** Super Admin membuka CMS, **When** ia mengubah bagian jadwal, pengumuman, alur pendaftaran, atau kontak bantuan lalu menerbitkan, **Then** perubahan langsung tampil di *landing page*.
+- **AC-29.1 (Ubah konten)** — **Given** Super Admin membuka CMS, **When** ia mengubah bagian jadwal, pengumuman, alur pendaftaran, kontak bantuan, atau FAQ (teks polos, tanpa editor kaya, A-95) lalu menerbitkan, **Then** perubahan langsung tampil di *landing page*.
 - **AC-29.2 (Pratinjau)** — **Given** Super Admin mengedit konten, **When** memilih pratinjau, **Then** sistem menampilkan tampilan sebelum diterbitkan.
 - **AC-29.3 (Hanya Super Admin)** — **Given** pengguna selain Super Admin, **When** mengakses CMS, **Then** sistem menolak akses (K-14).
-- **AC-29.4 (Data dinamis tidak diketik manual)** — **Given** tarif dan kuota ditampilkan di *landing page*, **When** halaman dimuat, **Then** data tersebut diambil dari data master (US-01), bukan dari konten CMS.
+- **AC-29.4 (Data dinamis tidak diketik manual)** — **Given** tarif dan jadwal periode ditampilkan di *landing page*, **When** halaman dimuat, **Then** data tersebut diambil dari data master dan data periode (US-01), bukan dari konten CMS; kuota tidak ditampilkan (BR-75, K-42).
 ---
  
 ## Epic H — Aplikasi Mobile Verifikasi (Admin SILAU & Admin Keuangan)
@@ -397,14 +398,14 @@ Status di bawah ini dipakai secara konsisten di seluruh *acceptance criteria*.
 > **As an** Admin SILAU atau Admin Keuangan, **I want to** memverifikasi berkas atau pembayaran dari aplikasi mobile, **so that** antrean verifikasi tetap berjalan saat saya tidak berada di depan komputer.
  
 **Acceptance Criteria**
-- **AC-30.1 (Login)** — **Given** Admin SILAU atau Admin Keuangan aktif, **When** ia login di aplikasi mobile dengan email, password, dan kode TOTP yang valid, **Then** sistem menerbitkan token per perangkat yang berlaku 12 jam (K-30, K-33).
+- **AC-30.1 (Login)** — **Given** Admin SILAU atau Admin Keuangan aktif, **When** ia login di aplikasi mobile dengan email, password, dan kode TOTP yang valid, **Then** sistem menerbitkan token per perangkat yang berlaku 12 jam; kode TOTP harus dikirim dalam 5 menit setelah password benar, dan login ulang dari perangkat yang sama mengganti token lama (K-30, K-33, A-92).
 - **AC-30.2 (Role lain ditolak)** — **Given** pengguna ber-*role* selain Admin SILAU dan Admin Keuangan, **When** ia login di aplikasi mobile, **Then** sistem menolak (HTTP 403) (K-29).
 - **AC-30.3 (Aturan sama dengan web)** — **Given** admin memverifikasi dari mobile, **When** keputusan disimpan, **Then** sistem menerapkan aturan yang sama dengan web, yaitu alasan wajib saat menolak, gerbang ganda, penetapan Masuk Kuota, dan penerbitan NPD, serta mencatat kanal "mobile" di *audit log*.
 - **AC-30.4 (Sudah diverifikasi admin lain)** — **Given** data sudah diputuskan admin lain setelah dibuka, **When** admin menyimpan keputusan, **Then** sistem menolak (HTTP 409 `SUDAH_DIVERIFIKASI`), menampilkan pesan, dan memuat ulang data.
 - **AC-30.5 (Ruang lingkup)** — **Given** Admin Keuangan memakai aplikasi mobile, **When** ia membuka menu, **Then** hanya tersedia dasbor, antrean verifikasi, dan notifikasi; proses refund serta rekap dan ekspor laporan hanya tersedia di web (K-30).
 - **AC-30.6 (Notifikasi)** — **Given** ada notifikasi baru untuk admin, **When** aplikasi dibuka, **Then** notifikasi tampil di dalam aplikasi tanpa notifikasi *push* (K-30).
 - **AC-30.7 (Token berakhir)** — **Given** token sudah lewat 12 jam, dicabut saat logout, atau akun dinonaktifkan, **When** aplikasi memanggil API, **Then** sistem menjawab HTTP 401 dan aplikasi kembali ke layar login.
-- **AC-30.8 (Fast Verify)** — **Given** admin membuka mode Fast Verify, **When** ia menggeser kartu, **Then** setiap kartu tetap mewakili satu objek: Admin SILAU memutuskan satu dokumen (geser kanan = Valid hanya bila semua kriteria *checklist* dicentang, geser kiri = Ditolak + alasan) lalu menyelesaikan per pendaftar; Admin Keuangan memutuskan satu tagihan (geser kanan → konfirmasi Lunas, geser kiri → alasan penolakan), dan tagihan yang belum lolos gerbang ganda tidak muncul. Keputusan tetap satu per objek dengan *optimistic locking* dan *audit log* (BR-74, FR-69, K-41).
+- **AC-30.8 (Fast Verify)** — **Given** admin membuka mode Fast Verify, **When** ia menggeser kartu, **Then** setiap kartu tetap mewakili satu objek: Admin SILAU memutuskan satu dokumen (geser kanan = Valid hanya bila semua kriteria *checklist* dicentang, geser kiri = Ditolak + alasan) lalu menyelesaikan per pendaftar; Admin Keuangan memutuskan satu tagihan (geser kanan → konfirmasi Lunas, geser kiri → alasan penolakan), dan tagihan yang belum lolos gerbang ganda tidak muncul. Keputusan tetap satu per objek dengan *optimistic locking* dan *audit log*, langsung tersimpan dan tidak dapat diurungkan; berkas dan bukti hanya ditampilkan, tidak diunduh ke perangkat (BR-74, FR-69, K-41, T-46).
 ---
  
 ## Epic I — Data Pendaftaran & Arsip (Admin)

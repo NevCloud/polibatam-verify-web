@@ -103,18 +103,18 @@ flowchart TB
 |---|---|---|
 | Framework | Flutter (Dart), versi stabil terbaru | Android & iOS |
 | HTTP client | `dio` | *Interceptor* untuk token & penanganan *error* seragam |
-| State management | `flutter_riverpod` [ASUMSI] | — |
-| Routing | `go_router` [ASUMSI] | — |
+| State management | `StatefulWidget` + `RepositoryScope` (InheritedWidget) | Keputusan 09-12-2026: lapisan data ringan, tanpa riverpod (A-35 diganti) |
+| Routing | `Navigator` bawaan Flutter | Tanpa go_router (keputusan 09-12-2026) |
 | Penyimpanan token | `flutter_secure_storage` | Token Sanctum tidak disimpan di *shared preferences* biasa |
-| Model data | `freezed` + `json_serializable` | Mengikuti skema dari dokumentasi Scribe |
-| Penampil dokumen | `pdfx` / `photo_view` [ASUMSI] | Menampilkan PDF/JPG/PNG berkas dan bukti bayar tanpa menyimpan permanen ke perangkat |
-| Format lokal | `intl` (`id_ID`) | Rupiah dan tanggal Indonesia, NFR-34 |
+| Model data | Kelas Dart biasa dengan `fromJson` | Mengikuti respons API v1; tanpa freezed/json_serializable (keputusan 09-12-2026) |
+| Penampil dokumen | `pdfx` (PDF dirender ke gambar) + `Image.memory` dalam `InteractiveViewer` | Menampilkan PDF/JPG/PNG berkas dan bukti bayar tanpa menyimpan permanen ke perangkat |
+| Format lokal | `Format` (`lib/core/format.dart`) | Rupiah dan tanggal Indonesia, waktu WIB (UTC+7), NFR-34 |
  
 ### 3.4 Kualitas & Pengujian
  
 | Jenis | Alat | Target | Ref |
 |---|---|---|---|
-| Unit & feature test | Pest (di atas PHPUnit) | Cakupan ≥ 80% modul kritis. Dijalankan dengan `composer test` (tanpa batas waktu Composer) di basis data MySQL terpisah `polibatam_verify_test` dengan akun `pv_test` (`07_akun_tes_lokal.sql`, A-71); skema dibuat dari migration yang sama. Per 02-12-2026: 575 tes | NFR-41 |
+| Unit & feature test | Pest (di atas PHPUnit) | Cakupan ≥ 80% modul kritis. Dijalankan dengan `composer test` (tanpa batas waktu Composer) di basis data MySQL terpisah `polibatam_verify_test` dengan akun `pv_test` (`07_akun_tes_lokal.sql`, A-71); skema dibuat dari migration yang sama. Per 09-12-2026: 590 tes (589 lulus + 1 uji kinerja opsional dilewati); mobile `flutter test` 17 tes | NFR-41 |
 | Uji API manual | Postman | Collection dihasilkan Scribe | — |
 | Uji API otomatis | Newman | Dijalankan sebelum *merge* | — |
 | Uji beban & konkurensi | k6 | NFR-14, NFR-20, NFR-27 | — |
@@ -400,11 +400,12 @@ Variabel `.env` tambahan: `NIK_HMAC_KEY`, `DB_MIGRATOR_USERNAME`/`PASSWORD`, `DB
 | `tagihan:cek-tanpa-jatuh-tempo` | Harian 07.00 | Notifikasi Super Admin | FR-57 |
 | `audit:verifikasi-hash` | Harian 02.00 | Memastikan *hash chain* utuh | NFR-31 |
 | `ekspor:bersihkan` | Setiap jam | Hapus file di *disk* `ekspor` yang berumur > `masa_berlaku_ekspor_jam` (24); *disk* `arsip` tidak disentuh | FR-64, BR-67, NFR-50 |
+| `retensi:anonimkan` | Bulanan, tanggal 1 pukul 04.00 | Anonimkan pendaftaran Dibatalkan yang tidak berubah ≥ 5 tahun: data pribadi → NULL, nama `[dianonimkan]`, rekening refund selesai dikosongkan, folder berkas dihapus; baris tidak dihapus; dicatat audit (A-100) | NFR-13 |
 | `arsip:periksa-integritas` | Bulanan, tanggal 1 pukul 03.00 | Hitung ulang SHA-256 seluruh arsip, perbarui `diperiksa_pada`, peringatkan Super Admin bila ada yang tidak cocok | BR-69, NFR-49 |
 | `backup-db` (skrip cron server DB, di luar Laravel) | Harian 01.00 | `mysqldump` terenkripsi oleh `pv_backup` | NFR-24 |
 | `backup-arsip` (skrip cron server, di luar Laravel) | Harian 01.30 | Salin *disk* `arsip` ke lokasi terpisah (tanpa menghapus salinan lama) | NFR-24 |
  
-Setiap perintah bersifat idempoten dan tercatat di log. *Alert* ke tim teknis setelah 3 kegagalan berturut-turut (NFR-25) belum dibuat: saat ini kegagalan dicatat ke log (`onFailure` di `routes/console.php`) dan dikerjakan bersama monitoring di PN (T-25).
+Setiap perintah bersifat idempoten dan tercatat di log. Semua jadwal kecuali `audit:verifikasi-hash` dipasang `PemantauJadwal` (NFR-25, A-101): kegagalan diulang otomatis 5 menit kemudian lewat *job* `JalankanUlangPerintah`; pada kegagalan ke-3 berturut-turut dicatat `Log::critical` dan email `AlertJadwalGagal` dikirim ke `ALERT_TEKNIS_EMAIL`; keberhasilan mereset penghitung (cache 7 hari).
  
 ### 9.2 Antrean (Queue)
  
@@ -434,19 +435,23 @@ Konfigurasi yang berbeda per lingkungan disimpan di `.env` yang tidak masuk repo
 ```text
 lib/
 ├── core/                    # konfigurasi, dio client, interceptor token, tema, format Rupiah/tanggal
+├── data/                    # PvRepository: ApiRepository (API v1) & MockRepository (USE_MOCK), RepositoryScope, tanganiGalat
 ├── features/
 │   ├── auth/                # login + TOTP
 │   ├── dasbor/              # ringkasan antrean sesuai role
 │   ├── verifikasi_berkas/   # Admin SILAU: antrean, detail, checklist, keputusan
 │   ├── verifikasi_pembayaran/ # Admin Keuangan: antrean, detail bukti, Lunas/Tolak
-│   ├── penampil_berkas/     # viewer PDF/gambar dari URL bertanda tangan
+│   ├── penampil_berkas/     # viewer PDF/gambar: unduh dari URL bertanda tangan ke memori
+│   ├── fast_verify_berkas/, fast_verify_pembayaran/
+│   ├── pendaftaran/         # antrean (berkas/pembayaran sesuai role)
 │   └── notifikasi/
 └── main.dart
 ```
  
 - Menu yang tampil ditentukan oleh *role* dari `/me`: Admin SILAU hanya melihat modul verifikasi berkas, Admin Keuangan hanya modul verifikasi pembayaran.
-- **Interceptor `dio`** menambahkan header token, mengarahkan `401` ke layar login, dan menampilkan dialog "data sudah diverifikasi admin lain" untuk `409`.
-- Model data mengikuti dokumentasi API (Scribe/OpenAPI).
+- **Interceptor `dio`** menambahkan header token; `401` menghapus token dan kembali ke layar login; `409` menampilkan layar "Data Sudah Diperbarui" dengan tombol Muat Ulang Data (`tanganiGalat`).
+- Model data mengikuti respons API v1 (Scribe/OpenAPI). Alamat API lewat `--dart-define=API_BASE_URL` (bawaan emulator `http://10.0.2.2:8000/api/v1`); *cleartext* hanya diizinkan di *build debug*.
+- Keputusan di aplikasi langsung dikirim ke API dan diaudit, sehingga Fast Verify tidak memiliki "Urungkan" (T-46).
 - **Tidak ada notifikasi *push*** (K-30). Notifikasi hanya tampil di dalam aplikasi, diambil dari `/notifikasi` saat aplikasi dibuka atau di-*refresh*, dan ringkasan antrean dari `/dasbor/ringkasan`.
 - Halaman Data Pendaftaran, ekspor, dan Arsip Periode **tidak** tersedia di aplikasi mobile (K-29, K-30).
 ---
@@ -464,9 +469,9 @@ lib/
 | NFR-08 *Rate limit* | `RateLimiter` Laravel |
 | NFR-09 2FA | Laravel Fortify |
 | NFR-12 Data tersamar | NIK tersamar di daftar, antrean, ekspor, dan arsip; VIEW tanpa data sensitif |
-| NFR-13 Retensi | Retensi 5 tahun sementara; arsip periode dikecualikan (permanen) |
+| NFR-13 Retensi | `retensi:anonimkan` bulanan: pendaftaran Dibatalkan ≥ 5 tahun dianonimkan (A-100); arsip periode dikecualikan (permanen) |
 | NFR-19 Ekspor besar | *Job* `EksporLaporan`, `EksporDataPendaftaran`, `BuatArsipPeriode` |
-| NFR-22, NFR-25 | Queue + Scheduler |
+| NFR-22, NFR-25 | Queue + Scheduler; `PemantauJadwal` (ulang otomatis + alert setelah 3 kegagalan) |
 | NFR-24 Backup | `backup-db` + `backup-arsip` ke lokasi terpisah; *disk* `ekspor` dikecualikan |
 | NFR-27 Konkurensi | Transaksi + `lockForUpdate()` (kuota, penghitung nomor pendaftaran) |
 | NFR-28 Transisi status | `spatie/laravel-model-states` |
@@ -485,7 +490,7 @@ lib/
 |---|---|---|---|
 | A-33 | Aplikasi mobile khusus Admin SILAU dan Admin Keuangan untuk verifikasi. | §5 | Disetujui (K-29) |
 | A-34 | Token mobile berlaku 12 jam, diterbitkan setelah TOTP, dicabut saat logout/akun nonaktif/role berubah. | §7 | Disetujui (K-30) |
-| A-35 | Flutter memakai Riverpod dan go_router. | §3.3 | Standar awal |
+| A-35 | Flutter memakai Riverpod dan go_router. | §3.3 | Diganti 09-12-2026: lapisan data ringan (dio + secure storage + repository), tanpa Riverpod/go_router |
 | A-36 | Tanpa notifikasi *push*; hanya notifikasi di dalam aplikasi. | §11 | Disetujui (K-30) |
 | A-37 | Produksi memakai server Linux. | §3.2, §10 | Disetujui (K-29) |
 | A-38 | Larastan level ≥ 6. | §3.4 | Standar awal |

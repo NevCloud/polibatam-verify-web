@@ -35,7 +35,7 @@ flutter run --dart-define=USE_MOCK=true       # data contoh, tanpa backend (2FA:
 | TC-PM-13 | HM-25–28 | Login `keuangan@…` → Pendaftaran → tagihan "Siap diputuskan" → ketuk bukti transfer → kembali → **Tandai Lunas** → Konfirmasi | Bukti asli tampil di memori; status Lunas; di web: NPD terbit (formulir) / peserta Aktif (semester) | |
 | TC-PM-14 | BR-39 | Buka tagihan "Menunggu berkas" | Pesan gerbang ganda dari server; **Tandai Lunas nonaktif** | |
 | TC-PM-15 | BR-38 | Tagihan lain → **Tolak** → pilih alasan baku (Mutasi tidak ditemukan / Nominal tidak sesuai / Bukti tidak terbaca) atau isi catatan → Tolak | Status Ditolak; alasan tercatat di web HW-29 | |
-| TC-PM-16 | HM-29, BR-74 | Dasbor Keuangan → Fast Verify Pembayaran | Hanya tagihan yang lolos gerbang ganda; Tandai Lunas / Tolak langsung tersimpan; layar selesai menampilkan ringkasan sesi | |
+| TC-PM-16 | HM-29, BR-74 | Dasbor Keuangan → Fast Verify Pembayaran | Hanya tagihan yang lolos gerbang ganda; geser kanan / Tandai Lunas memunculkan dialog konfirmasi (HM-30) lalu tersimpan; Tolak meminta alasan baku; layar selesai menampilkan ringkasan sesi | |
 | TC-PM-17 | HM-34, NFR-47 | Saat aplikasi terbuka, Super Admin menonaktifkan akun di HW-44 (atau `POST /auth/logout` dari Postman dengan token yang sama), lalu tarik-segarkan | Kembali ke Masuk dengan pesan "Sesi berakhir. Silakan masuk kembali." | |
 | TC-PM-18 | HM-35 | Matikan `php artisan serve`, tarik-segarkan antrean | Layar Tanpa Koneksi; "Coba lagi" setelah server hidup memuat data | |
 | TC-PM-19 | PRD §5.2 | Profil → Logout | Token dihapus (buka ulang aplikasi → layar Masuk) | |
