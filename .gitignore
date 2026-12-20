@@ -36,3 +36,6 @@ Thumbs.db
 /doc/praktikum/minggu-09/individu/04_role.sql
 /doc/praktikum/minggu-11/lab-laravel/bootstrap/cache/
 /doc/praktikum/minggu-11/lab-laravel/storage/
+
+# Daftar akun lokal (email asli & password uji)
+/doc/uji/daftar-akun-lokal.txt
