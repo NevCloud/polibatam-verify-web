@@ -1,0 +1,393 @@
+--------------
+-- M10 evidence tim (polibatam_verify). Jalankan sebagai pv_dba atau root. Hanya SELECT/SHOW, tanpa perubahan data.
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+USE polibatam_verify
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- T1 akun DB runtime teridentifikasi & audit login
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SELECT user, host, plugin, authentication_string = '' AS tanpa_password, account_locked, User_attributes
+FROM mysql.user WHERE user LIKE 'pv\_%' OR user = 'root' ORDER BY user
+--------------
+
++-------------+-----------+-----------------------+----------------+----------------+----------------------------------------------------------------------------------+
+| user        | host      | plugin                | tanpa_password | account_locked | User_attributes                                                                  |
++-------------+-----------+-----------------------+----------------+----------------+----------------------------------------------------------------------------------+
+| pv_app      | 127.0.0.1 | caching_sha2_password |              0 | N              | NULL                                                                             |
+| pv_backup   | 127.0.0.1 | caching_sha2_password |              0 | N              | NULL                                                                             |
+| pv_dba      | 127.0.0.1 | caching_sha2_password |              0 | N              | {"Password_locking": {"failed_login_attempts": 5, "password_lock_time_days": 1}} |
+| pv_migrator | 127.0.0.1 | caching_sha2_password |              0 | Y              | {"Password_locking": {"failed_login_attempts": 5, "password_lock_time_days": 1}} |
+| pv_report   | 127.0.0.1 | caching_sha2_password |              0 | N              | NULL                                                                             |
+| pv_test     | 127.0.0.1 | caching_sha2_password |              0 | N              | NULL                                                                             |
+| root        | localhost | caching_sha2_password |              0 | N              | NULL                                                                             |
++-------------+-----------+-----------------------+----------------+----------------+----------------------------------------------------------------------------------+
+7 rows in set
+
+--------------
+SELECT kanal, hasil, alasan, COUNT(*) AS jumlah FROM audit_logs WHERE aksi = 'login' GROUP BY kanal, hasil, alasan ORDER BY kanal, hasil
+--------------
+
++--------+----------+-----------------------------+--------+
+| kanal  | hasil    | alasan                      | jumlah |
++--------+----------+-----------------------------+--------+
+| mobile | berhasil | NULL                        |     14 |
+| mobile | ditolak  | akun_terkunci               |     15 |
+| mobile | ditolak  | role_tidak_diizinkan_mobile |      2 |
+| mobile | gagal    | kode_2fa_salah              |      8 |
+| mobile | gagal    | kredensial_salah            |     22 |
+| web    | berhasil | NULL                        |     81 |
+| web    | ditolak  | akun_nonaktif               |      1 |
+| web    | ditolak  | akun_terkunci               |      2 |
+| web    | gagal    | kode_2fa_salah              |     12 |
+| web    | gagal    | kredensial_salah            |     26 |
++--------+----------+-----------------------------+--------+
+10 rows in set
+
+--------------
+-- T2 authorization: data tidak berubah + audit akses_ditolak
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SELECT kode_referensi, status, updated_at FROM tagihans WHERE kode_referensi = 'TG-UJI-0003'
+--------------
+
++----------------+-------------+----------------------------+
+| kode_referensi | status      | updated_at                 |
++----------------+-------------+----------------------------+
+| TG-UJI-0003    | belum_bayar | 2026-11-25 23:12:24.919100 |
++----------------+-------------+----------------------------+
+1 row in set
+
+--------------
+SELECT id, user_id, role, kanal, aksi, hasil, alasan, ip_address, created_at FROM audit_logs WHERE aksi = 'akses_ditolak' ORDER BY id DESC LIMIT 3
+--------------
+
++-----+---------+-------------+--------+---------------+---------+-------------------------------------+------------+---------------------+
+| id  | user_id | role        | kanal  | aksi          | hasil   | alasan                              | ip_address | created_at          |
++-----+---------+-------------+--------+---------------+---------+-------------------------------------+------------+---------------------+
+| 582 |      10 | peserta     | mobile | akses_ditolak | ditolak | User does not have the right roles. | 127.0.0.1  | 2026-12-10 11:33:48 |
+| 581 |       2 | admin_silau | mobile | akses_ditolak | ditolak | User does not have the right roles. | 127.0.0.1  | 2026-12-10 11:33:47 |
+| 580 |       2 | admin_silau | mobile | akses_ditolak | ditolak | User does not have the right roles. | 127.0.0.1  | 2026-12-10 11:33:45 |
++-----+---------+-------------+--------+---------------+---------+-------------------------------------+------------+---------------------+
+3 rows in set
+
+--------------
+-- T3 privilege akun aplikasi
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SHOW GRANTS FOR 'pv_app'@'127.0.0.1'
+--------------
+
++-------------------------------------------------------------------------------------------------------------+
+| Grants for pv_app@127.0.0.1                                                                                 |
++-------------------------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `pv_app`@`127.0.0.1`                                                                  |
+| GRANT SELECT, INSERT, UPDATE ON `polibatam_verify`.`arsip_periodes` TO `pv_app`@`127.0.0.1`                 |
+| GRANT SELECT, INSERT ON `polibatam_verify`.`audit_logs` TO `pv_app`@`127.0.0.1`                             |
+| GRANT SELECT, INSERT, UPDATE ON `polibatam_verify`.`bukti_pembayarans` TO `pv_app`@`127.0.0.1`              |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `polibatam_verify`.`cache_locks` TO `pv_app`@`127.0.0.1`            |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `polibatam_verify`.`cache` TO `pv_app`@`127.0.0.1`                  |
+| GRANT SELECT, INSERT ON `polibatam_verify`.`dokumen_versis` TO `pv_app`@`127.0.0.1`                         |
+| GRANT SELECT, INSERT, UPDATE ON `polibatam_verify`.`dokumens` TO `pv_app`@`127.0.0.1`                       |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `polibatam_verify`.`failed_jobs` TO `pv_app`@`127.0.0.1`            |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `polibatam_verify`.`job_batches` TO `pv_app`@`127.0.0.1`            |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `polibatam_verify`.`jobs` TO `pv_app`@`127.0.0.1`                   |
+| GRANT SELECT, INSERT, UPDATE ON `polibatam_verify`.`konten_cms` TO `pv_app`@`127.0.0.1`                     |
+| GRANT SELECT, INSERT, UPDATE ON `polibatam_verify`.`kriteria_checklists` TO `pv_app`@`127.0.0.1`            |
+| GRANT SELECT ON `polibatam_verify`.`model_has_permissions` TO `pv_app`@`127.0.0.1`                          |
+| GRANT SELECT, INSERT, DELETE ON `polibatam_verify`.`model_has_roles` TO `pv_app`@`127.0.0.1`                |
+| GRANT SELECT, INSERT, UPDATE ON `polibatam_verify`.`notifications` TO `pv_app`@`127.0.0.1`                  |
+| GRANT SELECT, INSERT, DELETE ON `polibatam_verify`.`password_reset_tokens` TO `pv_app`@`127.0.0.1`          |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `polibatam_verify`.`peminatan_periodes` TO `pv_app`@`127.0.0.1`     |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `polibatam_verify`.`peminatans` TO `pv_app`@`127.0.0.1`             |
+| GRANT SELECT, INSERT, UPDATE ON `polibatam_verify`.`pendaftarans` TO `pv_app`@`127.0.0.1`                   |
+| GRANT SELECT, INSERT, UPDATE ON `polibatam_verify`.`pengaturans` TO `pv_app`@`127.0.0.1`                    |
+| GRANT SELECT, INSERT, UPDATE ON `polibatam_verify`.`periode_akademiks` TO `pv_app`@`127.0.0.1`              |
+| GRANT SELECT, INSERT, UPDATE ON `polibatam_verify`.`periode_pendaftarans` TO `pv_app`@`127.0.0.1`           |
+| GRANT SELECT ON `polibatam_verify`.`permissions` TO `pv_app`@`127.0.0.1`                                    |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `polibatam_verify`.`personal_access_tokens` TO `pv_app`@`127.0.0.1` |
+| GRANT SELECT, INSERT, UPDATE ON `polibatam_verify`.`peserta_didiks` TO `pv_app`@`127.0.0.1`                 |
+| GRANT SELECT, INSERT, UPDATE ON `polibatam_verify`.`refund_items` TO `pv_app`@`127.0.0.1`                   |
+| GRANT SELECT, INSERT, UPDATE ON `polibatam_verify`.`refunds` TO `pv_app`@`127.0.0.1`                        |
+| GRANT SELECT, INSERT, UPDATE ON `polibatam_verify`.`rekening_institusis` TO `pv_app`@`127.0.0.1`            |
+| GRANT SELECT ON `polibatam_verify`.`role_has_permissions` TO `pv_app`@`127.0.0.1`                           |
+| GRANT SELECT ON `polibatam_verify`.`roles` TO `pv_app`@`127.0.0.1`                                          |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `polibatam_verify`.`sessions` TO `pv_app`@`127.0.0.1`               |
+| GRANT SELECT, INSERT, UPDATE ON `polibatam_verify`.`tagihans` TO `pv_app`@`127.0.0.1`                       |
+| GRANT SELECT, INSERT ON `polibatam_verify`.`tarifs` TO `pv_app`@`127.0.0.1`                                 |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `polibatam_verify`.`telescope_entries_tags` TO `pv_app`@`127.0.0.1` |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `polibatam_verify`.`telescope_entries` TO `pv_app`@`127.0.0.1`      |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `polibatam_verify`.`telescope_monitoring` TO `pv_app`@`127.0.0.1`   |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `polibatam_verify`.`tracks` TO `pv_app`@`127.0.0.1`                 |
+| GRANT SELECT, INSERT, UPDATE ON `polibatam_verify`.`users` TO `pv_app`@`127.0.0.1`                          |
+| GRANT SELECT, INSERT ON `polibatam_verify`.`verifikasi_dokumens` TO `pv_app`@`127.0.0.1`                    |
++-------------------------------------------------------------------------------------------------------------+
+40 rows in set
+
+--------------
+SELECT privilege_type, COUNT(*) AS jumlah_tabel FROM information_schema.table_privileges WHERE grantee = '''pv_app''@''127.0.0.1''' GROUP BY privilege_type
+--------------
+
++----------------+--------------+
+| privilege_type | jumlah_tabel |
++----------------+--------------+
+| SELECT         |           39 |
+| INSERT         |           35 |
+| UPDATE         |           29 |
+| DELETE         |           15 |
++----------------+--------------+
+4 rows in set
+
+--------------
+SELECT table_name, GROUP_CONCAT(privilege_type) AS hak FROM information_schema.table_privileges
+WHERE grantee = '''pv_app''@''127.0.0.1''' AND privilege_type = 'DELETE' GROUP BY table_name
+--------------
+
++------------------------+--------+
+| table_name             | hak    |
++------------------------+--------+
+| cache                  | DELETE |
+| cache_locks            | DELETE |
+| failed_jobs            | DELETE |
+| jobs                   | DELETE |
+| job_batches            | DELETE |
+| model_has_roles        | DELETE |
+| password_reset_tokens  | DELETE |
+| peminatans             | DELETE |
+| peminatan_periodes     | DELETE |
+| personal_access_tokens | DELETE |
+| sessions               | DELETE |
+| telescope_entries      | DELETE |
+| telescope_entries_tags | DELETE |
+| telescope_monitoring   | DELETE |
+| tracks                 | DELETE |
++------------------------+--------+
+15 rows in set
+
+--------------
+SHOW GRANTS FOR 'pv_report'@'127.0.0.1'
+--------------
+
++---------------------------------------------------------------------------------------------+
+| Grants for pv_report@127.0.0.1                                                              |
++---------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `pv_report`@`127.0.0.1`                                               |
+| GRANT SELECT ON `polibatam_verify`.`v_antrean_verifikasi_berkas` TO `pv_report`@`127.0.0.1` |
+| GRANT SELECT ON `polibatam_verify`.`v_data_pendaftaran` TO `pv_report`@`127.0.0.1`          |
+| GRANT SELECT ON `polibatam_verify`.`v_rekap_pembayaran` TO `pv_report`@`127.0.0.1`          |
+| GRANT SELECT ON `polibatam_verify`.`v_status_refund` TO `pv_report`@`127.0.0.1`             |
++---------------------------------------------------------------------------------------------+
+5 rows in set
+
+--------------
+SHOW GRANTS FOR 'pv_test'@'127.0.0.1'
+--------------
+
++----------------------------------------------------------------------------+
+| Grants for pv_test@127.0.0.1                                               |
++----------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `pv_test`@`127.0.0.1`                                |
+| GRANT ALL PRIVILEGES ON `polibatam_verify_test`.* TO `pv_test`@`127.0.0.1` |
++----------------------------------------------------------------------------+
+2 rows in set
+
+--------------
+-- T5 data sensitif di catatan debug Telescope (hanya hitung, tanpa isi)
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SELECT type, COUNT(*) AS entri FROM telescope_entries GROUP BY type ORDER BY entri DESC
+--------------
+
++--------------+-------+
+| type         | entri |
++--------------+-------+
+| view         | 43052 |
+| query        | 24934 |
+| model        |  8275 |
+| command      |  6172 |
+| request      |  2017 |
+| cache        |  1334 |
+| event        |   218 |
+| notification |   157 |
+| gate         |   138 |
+| mail         |   122 |
+| job          |    53 |
+| exception    |    22 |
+| log          |     1 |
++--------------+-------+
+13 rows in set
+
+--------------
+SELECT COUNT(*) AS entri_dengan_nik_utuh, MIN(created_at) AS pertama, MAX(created_at) AS terakhir,
+       SUM(CAST(JSON_EXTRACT(content, '$.response') AS CHAR) REGEXP '"nik": ?"[0-9]{16}') AS di_response,
+       SUM(CAST(JSON_EXTRACT(content, '$.session') AS CHAR) REGEXP '[0-9]{16}') AS di_session,
+       SUM(JSON_UNQUOTE(JSON_EXTRACT(content, '$.payload.nik')) REGEXP '^[0-9]{16}$') AS di_payload
+FROM telescope_entries WHERE type = 'request' AND content REGEXP '"nik":"[0-9]{16}"'
+--------------
+
++-----------------------+---------------------+---------------------+-------------+------------+------------+
+| entri_dengan_nik_utuh | pertama             | terakhir            | di_response | di_session | di_payload |
++-----------------------+---------------------+---------------------+-------------+------------+------------+
+|                    60 | 2026-11-25 17:14:40 | 2026-12-03 04:26:01 |          57 |          3 |          0 |
++-----------------------+---------------------+---------------------+-------------+------------+------------+
+1 row in set
+
+--------------
+SELECT id, LEFT(nik_terenkripsi, 20) AS cipher_awal, LEFT(nik_hash, 12) AS hash_awal FROM pendaftarans WHERE nik_terenkripsi IS NOT NULL LIMIT 2
+--------------
+
++----+----------------------+--------------+
+| id | cipher_awal          | hash_awal    |
++----+----------------------+--------------+
+| 43 | eyJpdiI6Ik96aTBZQmFq | acc2fb250b8a |
+| 47 | eyJpdiI6InE1a3BLVy9j | 433dd47a9595 |
++----+----------------------+--------------+
+2 rows in set
+
+--------------
+-- T6 audit trail: 5W + integritas
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SELECT id, user_id, role, kanal, aksi, entitas_type, entitas_id, hasil, alasan, ip_address, created_at, LEFT(hash, 12) AS hash
+FROM audit_logs WHERE aksi IN ('akses_ditolak', 'verifikasi_pembayaran', 'login') ORDER BY id DESC LIMIT 5
+--------------
+
++-----+---------+----------------+--------+-----------------------+--------------+------------+----------+-------------------------------------+------------+---------------------+--------------+
+| id  | user_id | role           | kanal  | aksi                  | entitas_type | entitas_id | hasil    | alasan                              | ip_address | created_at          | hash         |
++-----+---------+----------------+--------+-----------------------+--------------+------------+----------+-------------------------------------+------------+---------------------+--------------+
+| 583 |      19 | admin_silau    | mobile | login                 | user         |         19 | gagal    | kredensial_salah                    | 127.0.0.1  | 2026-12-10 11:34:14 | 1edefb67d3a3 |
+| 582 |      10 | peserta        | mobile | akses_ditolak         | http         |       NULL | ditolak  | User does not have the right roles. | 127.0.0.1  | 2026-12-10 11:33:48 | 826b87b96356 |
+| 581 |       2 | admin_silau    | mobile | akses_ditolak         | http         |       NULL | ditolak  | User does not have the right roles. | 127.0.0.1  | 2026-12-10 11:33:47 | 3649b5e2b545 |
+| 580 |       2 | admin_silau    | mobile | akses_ditolak         | http         |       NULL | ditolak  | User does not have the right roles. | 127.0.0.1  | 2026-12-10 11:33:45 | 58355669c85c |
+| 526 |       3 | admin_keuangan | sistem | verifikasi_pembayaran | tagihan      |         28 | berhasil | NULL                                | NULL       | 2026-12-10 11:31:43 | 8d2058a68cc4 |
++-----+---------+----------------+--------+-----------------------+--------------+------------+----------+-------------------------------------+------------+---------------------+--------------+
+5 rows in set
+
+--------------
+SELECT TRIGGER_NAME, EVENT_MANIPULATION FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'polibatam_verify' AND EVENT_OBJECT_TABLE = 'audit_logs'
+--------------
+
++-----------------------------+--------------------+
+| TRIGGER_NAME                | EVENT_MANIPULATION |
++-----------------------------+--------------------+
+| trg_audit_logs_tolak_update | UPDATE             |
+| trg_audit_logs_tolak_delete | DELETE             |
++-----------------------------+--------------------+
+2 rows in set
+
+--------------
+SELECT COUNT(*) AS kolom_request_id FROM information_schema.columns WHERE table_schema = 'polibatam_verify' AND table_name = 'audit_logs' AND column_name = 'request_id'
+--------------
+
++------------------+
+| kolom_request_id |
++------------------+
+|                0 |
++------------------+
+1 row in set
+
+--------------
+-- T7 exposure
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SELECT user, host FROM mysql.user ORDER BY user, host
+--------------
+
++-------------------+-----------+
+| user              | host      |
++-------------------+-----------+
+| fahad_role_editor | %         |
+| fahad_role_viewer | %         |
+| fahad_user        | 127.0.0.1 |
+| mysql.infoschema  | localhost |
+| mysql.session     | localhost |
+| mysql.sys         | localhost |
+| p5_viewer         | localhost |
+| p9_app            | 127.0.0.1 |
+| pv_app            | 127.0.0.1 |
+| pv_backup         | 127.0.0.1 |
+| pv_dba            | 127.0.0.1 |
+| pv_migrator       | 127.0.0.1 |
+| pv_report         | 127.0.0.1 |
+| pv_test           | 127.0.0.1 |
+| root              | localhost |
++-------------------+-----------+
+15 rows in set
+
+--------------
+SELECT @@bind_address, @@port, @@skip_networking, @@skip_name_resolve, @@require_secure_transport, @@local_infile
+--------------
+
++----------------+--------+-------------------+---------------------+----------------------------+----------------+
+| @@bind_address | @@port | @@skip_networking | @@skip_name_resolve | @@require_secure_transport | @@local_infile |
++----------------+--------+-------------------+---------------------+----------------------------+----------------+
+| 127.0.0.1      |   3306 |                 0 |                   1 |                          0 |              0 |
++----------------+--------+-------------------+---------------------+----------------------------+----------------+
+1 row in set
+
+--------------
+-- T8 backup
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SHOW GRANTS FOR 'pv_backup'@'127.0.0.1'
+--------------
+
++--------------------------------------------------------------------------------------------+
+| Grants for pv_backup@127.0.0.1                                                             |
++--------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `pv_backup`@`127.0.0.1`                                              |
+| GRANT SELECT, SHOW VIEW, EVENT, TRIGGER ON `polibatam_verify`.* TO `pv_backup`@`127.0.0.1` |
++--------------------------------------------------------------------------------------------+
+2 rows in set
+
+--------------
+SELECT MIN(create_time) AS restore_dibuat, COUNT(*) AS objek FROM information_schema.tables WHERE table_schema = 'polibatam_verify_restore'
+--------------
+
++---------------------+-------+
+| restore_dibuat      | objek |
++---------------------+-------+
+| 2026-11-26 16:02:19 |    44 |
++---------------------+-------+
+1 row in set
+
+--------------
+SELECT (SELECT COUNT(*) FROM polibatam_verify_restore.audit_logs) AS audit_di_restore, (SELECT COUNT(*) FROM polibatam_verify.audit_logs) AS audit_sekarang
+--------------
+
++------------------+----------------+
+| audit_di_restore | audit_sekarang |
++------------------+----------------+
+|              252 |            577 |
++------------------+----------------+
+1 row in set
+
+Bye

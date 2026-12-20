@@ -1,0 +1,33 @@
+# Uji kering Claude 17-12-2026 terhadap DB tes polibatam_verify_test (BUKAN kb_p5). Evidence laporan diambil ulang di kb_p5.
+tabel siap
+== vulnerable-search email=andi@example.test
+{"jumlah":1,"data":[{"id":1,"name":"Andi Demo","email":"andi@example.test"}],"kueri":[{"sql":"SELECT id, name, email FROM lab_users WHERE email = 'andi@example.test'","bindings":[]}]}
+== vulnerable-search email=%27%20OR%201%3D1%20--
+{"jumlah":null,"error":"SQLSTATE[42000]: Syntax error or access violation: 1064 You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near ''' at line 3","kueri":[]}
+== vulnerable-search email=%27%20OR%201%3D1%20--%20-
+{"jumlah":3,"data":[{"id":1,"name":"Andi Demo","email":"andi@example.test"},{"id":2,"name":"Budi Demo","email":"budi@example.test"},{"id":3,"name":"Citra Demo","email":"citra@example.test"}],"kueri":[{"sql":"SELECT id, name, email FROM lab_users WHERE email = '' OR 1=1 -- -'","bindings":[]}]}
+== safe-search email=andi@example.test
+{"jumlah":1,"data":[{"id":1,"name":"Andi Demo","email":"andi@example.test"}],"kueri":[{"sql":"SELECT id, name, email FROM lab_users WHERE email = ?","bindings":["andi@example.test"]}]}
+== safe-search email=%27%20OR%201%3D1%20--
+{"jumlah":0,"data":[],"kueri":[{"sql":"SELECT id, name, email FROM lab_users WHERE email = ?","bindings":["' OR 1=1 --"]}]}
+== safe-search email=%27%20OR%201%3D1%20--%20-
+{"jumlah":0,"data":[],"kueri":[{"sql":"SELECT id, name, email FROM lab_users WHERE email = ?","bindings":["' OR 1=1 -- -"]}]}
+== builder-search email=andi@example.test
+{"jumlah":1,"data":[{"id":1,"name":"Andi Demo","email":"andi@example.test"}],"kueri":[{"sql":"select `id`, `name`, `email` from `lab_users` where `email` = ?","bindings":["andi@example.test"]}]}
+== builder-search email=%27%20OR%201%3D1%20--
+{"jumlah":0,"data":[],"kueri":[{"sql":"select `id`, `name`, `email` from `lab_users` where `email` = ?","bindings":["' OR 1=1 --"]}]}
+== builder-search email=%27%20OR%201%3D1%20--%20-
+{"jumlah":0,"data":[],"kueri":[{"sql":"select `id`, `name`, `email` from `lab_users` where `email` = ?","bindings":["' OR 1=1 -- -"]}]}
+== eloquent-search email=andi@example.test
+{"jumlah":1,"data":[{"id":1,"name":"Andi Demo","email":"andi@example.test"}],"kueri":[{"sql":"select `id`, `name`, `email` from `lab_users` where `email` = ?","bindings":["andi@example.test"]}]}
+== eloquent-search email=%27%20OR%201%3D1%20--
+{"jumlah":0,"data":[],"kueri":[{"sql":"select `id`, `name`, `email` from `lab_users` where `email` = ?","bindings":["' OR 1=1 --"]}]}
+== eloquent-search email=%27%20OR%201%3D1%20--%20-
+{"jumlah":0,"data":[],"kueri":[{"sql":"select `id`, `name`, `email` from `lab_users` where `email` = ?","bindings":["' OR 1=1 -- -"]}]}
+== whereraw-search email=andi@example.test
+{"jumlah":1,"data":[{"id":1,"name":"Andi Demo","email":"andi@example.test"}],"kueri":[{"sql":"select `id`, `name`, `email` from `lab_users` where email = ?","bindings":["andi@example.test"]}]}
+== whereraw-search email=%27%20OR%201%3D1%20--
+{"jumlah":0,"data":[],"kueri":[{"sql":"select `id`, `name`, `email` from `lab_users` where email = ?","bindings":["' OR 1=1 --"]}]}
+== whereraw-search email=%27%20OR%201%3D1%20--%20-
+{"jumlah":0,"data":[],"kueri":[{"sql":"select `id`, `name`, `email` from `lab_users` where email = ?","bindings":["' OR 1=1 -- -"]}]}
+tabel dihapus

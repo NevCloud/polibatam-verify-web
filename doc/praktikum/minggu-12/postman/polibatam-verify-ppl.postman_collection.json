@@ -1,0 +1,1894 @@
+{
+  "info": {
+    "_postman_id": "eb616ee7-967a-517a-8f02-896360ef3eef",
+    "name": "Polibatam Verify API v1 - Praktikum PPL",
+    "description": "Koleksi Praktikum Pengujian Perangkat Lunak (Bagian 1-3) untuk API yang dipakai aplikasi mobile Admin SILAU & Admin Keuangan.\n\nIsi Current value variabel koleksi: emailSilau, passwordSilau, emailKeuangan, passwordKeuangan. Isi totpSilau/totpKeuangan dengan kode autentikator sesaat sebelum menjalankan request Two-factor.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{tokenSilau}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "00 Status API",
+      "description": "Bagian 1 §4: request pertama. `/up` adalah health check bawaan Laravel (pengganti endpoint Status pada Simple Books API).",
+      "item": [
+        {
+          "name": "API Status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{host}}/up",
+              "host": [
+                "{{host}}"
+              ],
+              "path": [
+                "up"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Response time di bawah 1000 ms\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "01 Autentikasi",
+      "description": "Bagian 1 §8: POST request & autentikasi. API memakai login dua tahap (password → kode TOTP) lalu token Bearer 12 jam. Token disimpan otomatis ke variabel koleksi `tokenSilau` / `tokenKeuangan`.",
+      "item": [
+        {
+          "name": "Login Admin SILAU (tahap 1)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"{{emailSilau}}\",\n    \"password\": \"{{passwordSilau}}\",\n    \"nama_perangkat\": \"Postman Praktikum PPL\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const response = pm.response.json();",
+                  "pm.test(\"challenge_token diterima\", function () {",
+                  "    pm.expect(response.data.challenge_token).to.be.a('string');",
+                  "});",
+                  "pm.collectionVariables.set(\"challengeSilau\", response.data.challenge_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Two-factor Admin SILAU (tahap 2)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/two-factor",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "two-factor"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"challenge_token\": \"{{challengeSilau}}\",\n    \"code\": \"{{totpSilau}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Isi `totpSilau` dengan kode 6 digit dari aplikasi autentikator tepat sebelum Send (kode berganti tiap 30 detik, challenge berlaku 5 menit)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const response = pm.response.json();",
+                  "pm.test(\"Token Bearer diterima\", function () {",
+                  "    pm.expect(response.data.token_type).to.eql('Bearer');",
+                  "    pm.expect(response.data.token).to.be.a('string');",
+                  "});",
+                  "pm.collectionVariables.set(\"tokenSilau\", response.data.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login Admin Keuangan (tahap 1)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"{{emailKeuangan}}\",\n    \"password\": \"{{passwordKeuangan}}\",\n    \"nama_perangkat\": \"Postman Praktikum PPL\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const response = pm.response.json();",
+                  "pm.test(\"challenge_token diterima\", function () {",
+                  "    pm.expect(response.data.challenge_token).to.be.a('string');",
+                  "});",
+                  "pm.collectionVariables.set(\"challengeKeuangan\", response.data.challenge_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Two-factor Admin Keuangan (tahap 2)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/two-factor",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "two-factor"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"challenge_token\": \"{{challengeKeuangan}}\",\n    \"code\": \"{{totpKeuangan}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Isi `totpKeuangan` dengan kode 6 digit dari aplikasi autentikator tepat sebelum Send (kode berganti tiap 30 detik, challenge berlaku 5 menit)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const response = pm.response.json();",
+                  "pm.test(\"Token Bearer diterima\", function () {",
+                  "    pm.expect(response.data.token_type).to.eql('Bearer');",
+                  "    pm.expect(response.data.token).to.be.a('string');",
+                  "});",
+                  "pm.collectionVariables.set(\"tokenKeuangan\", response.data.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login gagal (data acak)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"{{$randomExampleEmail}}\",\n    \"password\": \"{{$randomPassword}}\",\n    \"nama_perangkat\": \"{{$randomFullName}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Bagian 1 §10: random test data. Email acak tidak terdaftar → 422."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"Pesan galat untuk email\", function () {",
+                  "    pm.expect(pm.response.json().errors).to.have.property('email');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login tanpa isian (422)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"Validasi email, password, nama_perangkat\", function () {",
+                  "    const errors = pm.response.json().errors;",
+                  "    pm.expect(errors).to.have.property('email');",
+                  "    pm.expect(errors).to.have.property('password');",
+                  "    pm.expect(errors).to.have.property('nama_perangkat');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 Umum",
+      "description": "Profil, ringkasan dasbor, notifikasi. Memakai token Admin SILAU.",
+      "item": [
+        {
+          "name": "Profil (me)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Role Admin SILAU\", function () {",
+                  "    pm.expect(pm.response.json().data.role).to.eql('admin_silau');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Profil tanpa token (401)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Kode UNAUTHENTICATED\", function () {",
+                  "    pm.expect(pm.response.json().code).to.eql('UNAUTHENTICATED');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ringkasan dasbor",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dasbor/ringkasan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dasbor",
+                "ringkasan"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Jumlah antrean berupa angka\", function () {",
+                  "    pm.expect(pm.response.json().data.antrean_berkas).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Daftar notifikasi",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/notifikasi?per_page=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notifikasi"
+              ],
+              "query": [
+                {
+                  "key": "per_page",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const response = pm.response.json();",
+                  "pm.test(\"Paginasi 5 per halaman\", function () {",
+                  "    pm.expect(response.meta.per_page).to.eql(5);",
+                  "});",
+                  "if (response.data.length > 0) {",
+                  "    pm.globals.set(\"notifikasiId\", response.data[0].id);",
+                  "} else {",
+                  "    pm.globals.unset(\"notifikasiId\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tandai notifikasi dibaca (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/notifikasi/:notifikasiId/dibaca",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notifikasi",
+                ":notifikasiId",
+                "dibaca"
+              ],
+              "variable": [
+                {
+                  "key": "notifikasiId",
+                  "value": "{{notifikasiId}}"
+                }
+              ]
+            },
+            "description": "Bagian 1 §11: PATCH request. Dilewati otomatis bila belum ada notifikasi."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.globals.get(\"notifikasiId\")) {",
+                  "    console.log(\"Belum ada notifikasi, request dilewati\");",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{tokenSilau}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "03 Verifikasi Berkas (Admin SILAU)",
+      "description": "Alur utama aplikasi mobile Admin SILAU: antrean → detail → keputusan tiap dokumen → selesaikan.",
+      "item": [
+        {
+          "name": "Antrean verifikasi berkas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/verifikasi-berkas?per_page=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "verifikasi-berkas"
+              ],
+              "query": [
+                {
+                  "key": "per_page",
+                  "value": "5"
+                },
+                {
+                  "key": "track",
+                  "value": "TI",
+                  "disabled": true
+                },
+                {
+                  "key": "jenis",
+                  "value": "baru",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Bagian 1 §6: query parameter (`per_page` 1–100, `track`, `jenis` baru/revisi)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const response = pm.response.json();",
+                  "console.log(response.data);",
+                  "",
+                  "const pendaftaran = response.data[0];",
+                  "if (pendaftaran) {",
+                  "    pm.globals.set(\"pendaftaranId\", pendaftaran.id);",
+                  "}",
+                  "",
+                  "pm.test(\"Pendaftaran ditemukan\", function () {",
+                  "    pm.expect(pendaftaran).to.be.an('object');",
+                  "    pm.expect(pendaftaran.nomor_pendaftaran).to.match(/^PV-\\d{4}-\\d{6}$/);",
+                  "});",
+                  "pm.test(\"NIK tampil tersamar\", function () {",
+                  "    pm.expect(pendaftaran.nik).to.include('••••');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Detail verifikasi berkas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/verifikasi-berkas/:pendaftaranId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "verifikasi-berkas",
+                ":pendaftaranId"
+              ],
+              "variable": [
+                {
+                  "key": "pendaftaranId",
+                  "value": "{{pendaftaranId}}"
+                }
+              ]
+            },
+            "description": "Bagian 1 §7: path variable. Menyimpan dokumen yang masih menunggu ke variabel global `antreanDokumen`."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const data = pm.response.json().data;",
+                  "const menunggu = data.dokumen.filter((dokumen) => dokumen.status === 'menunggu_verifikasi');",
+                  "pm.globals.unset(\"versiLama\");   // mulai pendaftaran baru: uji 409 memakai dokumen dari pendaftaran ini",
+                  "pm.globals.unset(\"dokumenLama\");",
+                  "pm.globals.set(\"antreanDokumen\", JSON.stringify(menunggu.map((d) => ({ id: d.id, versi: d.versi, kriteria: d.kriteria.map((k) => k.id) }))));",
+                  "",
+                  "pm.test(\"Pendaftaran bisa diputuskan\", function () {",
+                  "    pm.expect(data.bisa_diputuskan).to.be.true;",
+                  "    pm.expect(data.status).to.eql('diajukan');",
+                  "});",
+                  "pm.test(\"Ada dokumen yang menunggu keputusan\", function () {",
+                  "    pm.expect(menunggu.length).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Detail id tidak ada (404)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/verifikasi-berkas/:pendaftaranId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "verifikasi-berkas",
+                ":pendaftaranId"
+              ],
+              "variable": [
+                {
+                  "key": "pendaftaranId",
+                  "value": "999999"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Kode NOT_FOUND\", function () {",
+                  "    pm.expect(pm.response.json().code).to.eql('NOT_FOUND');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Keputusan dokumen tanpa isian (422)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/verifikasi-berkas/:pendaftaranId/dokumen/:dokumenId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "verifikasi-berkas",
+                ":pendaftaranId",
+                "dokumen",
+                ":dokumenId"
+              ],
+              "variable": [
+                {
+                  "key": "pendaftaranId",
+                  "value": "{{pendaftaranId}}"
+                },
+                {
+                  "key": "dokumenId",
+                  "value": "{{dokumenId}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const antrean = JSON.parse(pm.globals.get(\"antreanDokumen\") || \"[]\");",
+                  "if (antrean.length > 0) {",
+                  "    pm.globals.set(\"dokumenId\", antrean[0].id);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"Validasi keputusan dan versi\", function () {",
+                  "    const errors = pm.response.json().errors;",
+                  "    pm.expect(errors).to.have.property('keputusan');",
+                  "    pm.expect(errors).to.have.property('versi');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Keputusan dokumen (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/verifikasi-berkas/:pendaftaranId/dokumen/:dokumenId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "verifikasi-berkas",
+                ":pendaftaranId",
+                "dokumen",
+                ":dokumenId"
+              ],
+              "variable": [
+                {
+                  "key": "pendaftaranId",
+                  "value": "{{pendaftaranId}}"
+                },
+                {
+                  "key": "dokumenId",
+                  "value": "{{dokumenId}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"keputusan\": \"valid\",\n    \"versi\": \"{{versiDokumen}}\",\n    \"kriteria\": {{kriteriaDokumen}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Bagian 1 §9: JSON body. Pre-request mengambil satu dokumen dari `antreanDokumen`; di Runner, request ini diulang sampai semua dokumen diputuskan."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const antrean = JSON.parse(pm.globals.get(\"antreanDokumen\") || \"[]\");",
+                  "const dokumen = antrean.shift();",
+                  "if (!dokumen) {",
+                  "    pm.execution.skipRequest();",
+                  "} else {",
+                  "    pm.globals.set(\"dokumenId\", dokumen.id);",
+                  "    pm.globals.set(\"versiDokumen\", dokumen.versi);",
+                  "    pm.globals.set(\"kriteriaDokumen\", JSON.stringify(dokumen.kriteria));",
+                  "    pm.globals.set(\"antreanDokumen\", JSON.stringify(antrean));",
+                  "    if (!pm.globals.get(\"versiLama\")) {",
+                  "        pm.globals.set(\"versiLama\", dokumen.versi);",
+                  "        pm.globals.set(\"dokumenLama\", dokumen.id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const data = pm.response.json().data;",
+                  "pm.test(\"Dokumen menjadi valid\", function () {",
+                  "    pm.expect(data.status).to.eql('valid');",
+                  "    pm.expect(data.versi).to.not.eql(pm.globals.get(\"versiDokumen\"));",
+                  "});",
+                  "",
+                  "if (JSON.parse(pm.globals.get(\"antreanDokumen\") || \"[]\").length > 0) {",
+                  "    pm.execution.setNextRequest(pm.info.requestName);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Keputusan dengan versi usang (409)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/verifikasi-berkas/:pendaftaranId/dokumen/:dokumenId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "verifikasi-berkas",
+                ":pendaftaranId",
+                "dokumen",
+                ":dokumenId"
+              ],
+              "variable": [
+                {
+                  "key": "pendaftaranId",
+                  "value": "{{pendaftaranId}}"
+                },
+                {
+                  "key": "dokumenId",
+                  "value": "{{dokumenLama}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"keputusan\": \"ditolak\",\n    \"versi\": \"{{versiLama}}\",\n    \"catatan\": \"Uji bentrok dua admin\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Simulasi dua admin memutuskan dokumen yang sama: versi lama ditolak (optimistic locking, BR-61)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "pm.test(\"Kode SUDAH_DIVERIFIKASI\", function () {",
+                  "    pm.expect(pm.response.json().code).to.eql('SUDAH_DIVERIFIKASI');",
+                  "});",
+                  "pm.globals.unset(\"versiLama\");",
+                  "pm.globals.unset(\"dokumenLama\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Selesaikan verifikasi",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/verifikasi-berkas/:pendaftaranId/selesai",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "verifikasi-berkas",
+                ":pendaftaranId",
+                "selesai"
+              ],
+              "variable": [
+                {
+                  "key": "pendaftaranId",
+                  "value": "{{pendaftaranId}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Status menjadi Masuk Kuota\", function () {",
+                  "    pm.expect(pm.response.json().data.status).to.eql('masuk_kuota');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin Keuangan membuka antrean berkas (403)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/verifikasi-berkas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "verifikasi-berkas"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenKeuangan}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{tokenSilau}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "04 Verifikasi Pembayaran (Admin Keuangan)",
+      "description": "Alur aplikasi mobile Admin Keuangan: antrean siap → detail → tolak tanpa alasan (422) → Lunas → Lunas lagi (409).",
+      "item": [
+        {
+          "name": "Antrean pembayaran siap diputuskan",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/verifikasi-pembayaran?siap=1&per_page=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "verifikasi-pembayaran"
+              ],
+              "query": [
+                {
+                  "key": "siap",
+                  "value": "1"
+                },
+                {
+                  "key": "per_page",
+                  "value": "5"
+                },
+                {
+                  "key": "jenis",
+                  "value": "formulir",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const response = pm.response.json();",
+                  "const tagihan = response.data.find((t) => t.lolos_gerbang === true);",
+                  "if (tagihan) {",
+                  "    pm.globals.set(\"kodeReferensi\", tagihan.kode_referensi);",
+                  "}",
+                  "",
+                  "pm.test(\"Tagihan siap ditemukan\", function () {",
+                  "    pm.expect(tagihan).to.be.an('object');",
+                  "    pm.expect(tagihan.status).to.eql('menunggu_verifikasi');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Detail tagihan",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/verifikasi-pembayaran/:kodeReferensi",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "verifikasi-pembayaran",
+                ":kodeReferensi"
+              ],
+              "variable": [
+                {
+                  "key": "kodeReferensi",
+                  "value": "{{kodeReferensi}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const data = pm.response.json().data;",
+                  "pm.globals.set(\"versiTagihan\", data.versi);",
+                  "",
+                  "pm.test(\"Nominal total = nominal dasar + kode unik\", function () {",
+                  "    pm.expect(data.nominal_total).to.eql(data.nominal_dasar + data.kode_unik);",
+                  "});",
+                  "pm.test(\"Lolos gerbang ganda\", function () {",
+                  "    pm.expect(data.bisa_diputuskan).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tolak tanpa catatan (422)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/verifikasi-pembayaran/:kodeReferensi/tolak",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "verifikasi-pembayaran",
+                ":kodeReferensi",
+                "tolak"
+              ],
+              "variable": [
+                {
+                  "key": "kodeReferensi",
+                  "value": "{{kodeReferensi}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"versi\": \"{{versiTagihan}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"Catatan wajib diisi\", function () {",
+                  "    pm.expect(pm.response.json().errors).to.have.property('catatan');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tandai Lunas",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/verifikasi-pembayaran/:kodeReferensi/lunas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "verifikasi-pembayaran",
+                ":kodeReferensi",
+                "lunas"
+              ],
+              "variable": [
+                {
+                  "key": "kodeReferensi",
+                  "value": "{{kodeReferensi}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"versi\": \"{{versiTagihan}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Status menjadi lunas\", function () {",
+                  "    pm.expect(pm.response.json().data.status).to.eql('lunas');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lunas lagi dengan versi lama (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/verifikasi-pembayaran/:kodeReferensi/lunas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "verifikasi-pembayaran",
+                ":kodeReferensi",
+                "lunas"
+              ],
+              "variable": [
+                {
+                  "key": "kodeReferensi",
+                  "value": "{{kodeReferensi}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"versi\": \"{{versiTagihan}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tagihan tidak ada (404)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/verifikasi-pembayaran/:kodeReferensi",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "verifikasi-pembayaran",
+                ":kodeReferensi"
+              ],
+              "variable": [
+                {
+                  "key": "kodeReferensi",
+                  "value": "TIDAK-ADA-999"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{tokenKeuangan}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "05 Uji Beban (GET saja)",
+      "description": "Bagian 3: jalankan folder INI SAJA di tab Performance Collection Runner. Hanya request baca, sehingga data tidak berubah walau diulang ribuan kali. Jalankan setelah folder 01 (token sudah terisi).",
+      "item": [
+        {
+          "name": "Beban - profil",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenSilau}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Beban - ringkasan dasbor",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dasbor/ringkasan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dasbor",
+                "ringkasan"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenSilau}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Beban - antrean berkas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/verifikasi-berkas?per_page=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "verifikasi-berkas"
+              ],
+              "query": [
+                {
+                  "key": "per_page",
+                  "value": "20"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenSilau}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Beban - detail berkas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/verifikasi-berkas/:pendaftaranId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "verifikasi-berkas",
+                ":pendaftaranId"
+              ],
+              "variable": [
+                {
+                  "key": "pendaftaranId",
+                  "value": "{{pendaftaranId}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenSilau}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Beban - antrean pembayaran",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/verifikasi-pembayaran?per_page=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "verifikasi-pembayaran"
+              ],
+              "query": [
+                {
+                  "key": "per_page",
+                  "value": "20"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenKeuangan}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 Logout",
+      "description": "Mencabut token (setara DELETE pada modul: token perangkat dihapus dari tabel personal_access_tokens). Jalankan paling akhir.",
+      "item": [
+        {
+          "name": "Logout Admin SILAU",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenSilau}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204 No Content\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Token lama ditolak (401)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenSilau}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.collectionVariables.unset(\"tokenSilau\");"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "host",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000/api/v1"
+    },
+    {
+      "key": "emailSilau",
+      "value": "---"
+    },
+    {
+      "key": "passwordSilau",
+      "value": "---"
+    },
+    {
+      "key": "totpSilau",
+      "value": "---"
+    },
+    {
+      "key": "emailKeuangan",
+      "value": "---"
+    },
+    {
+      "key": "passwordKeuangan",
+      "value": "---"
+    },
+    {
+      "key": "totpKeuangan",
+      "value": "---"
+    },
+    {
+      "key": "challengeSilau",
+      "value": ""
+    },
+    {
+      "key": "challengeKeuangan",
+      "value": ""
+    },
+    {
+      "key": "tokenSilau",
+      "value": ""
+    },
+    {
+      "key": "tokenKeuangan",
+      "value": ""
+    }
+  ]
+}

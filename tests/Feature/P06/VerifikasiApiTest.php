@@ -42,6 +42,8 @@ it('FR-18/BR-64: antrean berkas API hanya Diajukan (tanpa Draf), NIK tersamar; d
         ->assertJsonPath('meta.per_page', 5)->assertJsonPath('meta.total', 1)
         ->assertJsonPath('data.0.nomor_pendaftaran', $diajukan->nomor_pendaftaran);
     expect($r->json('data.0.nik'))->not->toContain('2171020807070003');
+    $this->getJson('/api/v1/dasbor/ringkasan', bearer($token))->assertOk()->assertJsonPath('data.antrean_berkas', 1)
+        ->assertJsonPath('data.total_diajukan', 1)->assertJsonPath('data.revisi_masuk', 0)->assertJsonPath('data.masuk_kuota', 0); // Draf tidak dihitung
 
     $this->getJson("/api/v1/verifikasi-berkas/{$draf->id}", bearer($token))->assertNotFound()->assertJsonPath('code', 'NOT_FOUND');
     $this->getJson("/api/v1/verifikasi-berkas/{$diajukan->id}", bearer($token))->assertOk()
@@ -67,6 +69,8 @@ it('AC-30.3/BR-61: keputusan per dokumen + Selesaikan lewat API → Masuk Kuota,
     }
     $this->postJson("/api/v1/verifikasi-berkas/{$p->id}/selesai", [], bearer($token))->assertOk()->assertJsonPath('data.status', 'masuk_kuota');
     $this->postJson("/api/v1/verifikasi-berkas/{$p->id}/selesai", [], bearer($token))->assertStatus(409)->assertJsonPath('code', SudahDiverifikasi::KODE);
+    $this->getJson('/api/v1/dasbor/ringkasan', bearer($token))->assertJsonPath('data.antrean_berkas', 0)
+        ->assertJsonPath('data.total_diajukan', 1)->assertJsonPath('data.masuk_kuota', 1);
 
     expect(VerifikasiDokumen::whereIn('dokumen_versi_id', $dokumen->pluck('versi_aktif_id'))->pluck('kanal')->unique()->all())->toBe(['mobile'])
         ->and(AuditLog::where('aksi', 'selesaikan_verifikasi')->latest('id')->value('kanal'))->toBe('mobile');

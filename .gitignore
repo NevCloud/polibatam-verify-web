@@ -31,3 +31,8 @@ Thumbs.db
 
 # P06: environment Postman berisi token Bearer asli
 /postman/*.postman_environment.json
+
+# Praktikum: password asli & cache aplikasi lab
+/doc/praktikum/minggu-09/individu/04_role.sql
+/doc/praktikum/minggu-11/lab-laravel/bootstrap/cache/
+/doc/praktikum/minggu-11/lab-laravel/storage/

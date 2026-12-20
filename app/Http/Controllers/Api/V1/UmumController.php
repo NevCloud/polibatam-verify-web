@@ -7,6 +7,8 @@ use App\Models\BuktiPembayaran;
 use App\Models\DokumenVersi;
 use App\Models\Pendaftaran;
 use App\Models\Tagihan;
+use App\Queries\AntreanVerifikasiQuery;
+use App\Queries\KuotaQuery;
 use App\Support\Ui\Format;
 use App\Support\Ui\TampilanPendaftaran;
 use Illuminate\Http\JsonResponse;
@@ -26,13 +28,13 @@ class UmumController extends ApiController
     /**
      * Ringkasan dasbor
      *
-     * Admin SILAU: jumlah antrean berkas. Admin Keuangan: jumlah tagihan Menunggu Verifikasi dan yang siap diputuskan (lolos gerbang ganda).
+     * Admin SILAU: antrean berkas, revisi masuk, total diajukan & Masuk Kuota (periode aktif). Admin Keuangan: jumlah tagihan Menunggu Verifikasi dan yang siap diputuskan (lolos gerbang ganda).
      */
     public function ringkasan(Request $request): JsonResponse
     {
         $admin = self::admin($request);
         $data = $admin->hasRole('admin_silau')
-            ? ['antrean_berkas' => Pendaftaran::untukAdmin()->where('status', 'diajukan')->count()]
+            ? self::ringkasanSilau()
             : [
                 'antrean_pembayaran' => Tagihan::where('status', 'menunggu_verifikasi')->count(),
                 'siap_diputuskan' => Tagihan::where('status', 'menunggu_verifikasi')->lolosGerbang()->count(),
@@ -40,6 +42,26 @@ class UmumController extends ApiController
             ];
 
         return $this->ok('Ringkasan dasbor berhasil dimuat.', $data + ['notifikasi_belum_dibaca' => $admin->unreadNotifications()->count()]);
+    }
+
+    /**
+     * Angka kartu HM-08, sama dengan kartu dasbor web SILAU (HW-21): total diajukan & Masuk Kuota pada periode aktif,
+     * antrean & "Revisi masuk" lintas periode seperti antrean verifikasi.
+     *
+     * @return array<string, int>
+     */
+    private static function ringkasanSilau(): array
+    {
+        $periode = KuotaQuery::periode(null);
+        $diPeriode = fn () => Pendaftaran::untukAdmin()->when($periode, fn ($q) => $q->whereHas('peminatanPeriode', fn ($p) => $p->where('periode_pendaftaran_id', $periode->id)));
+        $antrean = fn () => Pendaftaran::untukAdmin()->where('status', 'diajukan');
+
+        return [
+            'antrean_berkas' => $antrean()->count(),
+            'revisi_masuk' => $antrean()->whereExists(AntreanVerifikasiQuery::pernahDitolak())->count(),
+            'total_diajukan' => $diPeriode()->whereNotNull('waktu_pengajuan')->count(),
+            'masuk_kuota' => $diPeriode()->whereIn('status', ['masuk_kuota', 'npd_terbit'])->count(),
+        ];
     }
 
     /**

@@ -1,0 +1,57 @@
+# Uji tim Claude 17-12-2026, API lokal polibatam_verify (data dummy), token Sanctum sementara akun silau (dihapus setelah uji)
+== GET /api/v1/verifikasi-berkas
+HTTP ok=true jumlah_data=8 total_meta=8 nomor=["PV-2026-000053","PV-2026-000071","PV-2026-000079","PV-2026-000080","PV-2026-000081","PV-2026-000082","PV-2026-000083","PV-2026-000087"]
+== GET /api/v1/verifikasi-berkas?track=TI
+HTTP ok=true jumlah_data=8 total_meta=8 nomor=["PV-2026-000053","PV-2026-000071","PV-2026-000079","PV-2026-000080","PV-2026-000081","PV-2026-000082","PV-2026-000083","PV-2026-000087"]
+== GET /api/v1/verifikasi-berkas?track=%27%20OR%201%3D1%20--%20-
+HTTP ok=true jumlah_data=0 total_meta=0 nomor=[]
+== GET /api/v1/verifikasi-berkas?track=TI%27%20OR%20%271%27%3D%271
+HTTP ok=true jumlah_data=0 total_meta=0 nomor=[]
+== GET /api/v1/verifikasi-berkas?peminatan=1%20OR%201%3D1
+HTTP ok=true jumlah_data=0 total_meta=0 nomor=[]
+== GET /api/v1/verifikasi-berkas?jenis=baru%27%20OR%201%3D1%20--%20-
+HTTP ok=true jumlah_data=8 total_meta=8 nomor=["PV-2026-000053","PV-2026-000071","PV-2026-000079","PV-2026-000080","PV-2026-000081","PV-2026-000082","PV-2026-000083","PV-2026-000087"]
+token lab dihapus: 1
+
+# SHOW GRANTS akun aplikasi (koneksi Laravel pv_app)
+pv_app@127.0.0.1
+GRANT USAGE ON *.* TO `pv_app`@`127.0.0.1`
+GRANT SELECT, INSERT, UPDATE ON `polibatam_verify`.`arsip_periodes` TO `pv_app`@`127.0.0.1`
+GRANT SELECT, INSERT ON `polibatam_verify`.`audit_logs` TO `pv_app`@`127.0.0.1`
+GRANT SELECT, INSERT, UPDATE ON `polibatam_verify`.`bukti_pembayarans` TO `pv_app`@`127.0.0.1`
+GRANT SELECT, INSERT, UPDATE, DELETE ON `polibatam_verify`.`cache_locks` TO `pv_app`@`127.0.0.1`
+GRANT SELECT, INSERT, UPDATE, DELETE ON `polibatam_verify`.`cache` TO `pv_app`@`127.0.0.1`
+GRANT SELECT, INSERT ON `polibatam_verify`.`dokumen_versis` TO `pv_app`@`127.0.0.1`
+GRANT SELECT, INSERT, UPDATE ON `polibatam_verify`.`dokumens` TO `pv_app`@`127.0.0.1`
+GRANT SELECT, INSERT, UPDATE, DELETE ON `polibatam_verify`.`failed_jobs` TO `pv_app`@`127.0.0.1`
+GRANT SELECT, INSERT, UPDATE, DELETE ON `polibatam_verify`.`job_batches` TO `pv_app`@`127.0.0.1`
+GRANT SELECT, INSERT, UPDATE, DELETE ON `polibatam_verify`.`jobs` TO `pv_app`@`127.0.0.1`
+GRANT SELECT, INSERT, UPDATE ON `polibatam_verify`.`konten_cms` TO `pv_app`@`127.0.0.1`
+GRANT SELECT, INSERT, UPDATE ON `polibatam_verify`.`kriteria_checklists` TO `pv_app`@`127.0.0.1`
+GRANT SELECT ON `polibatam_verify`.`model_has_permissions` TO `pv_app`@`127.0.0.1`
+GRANT SELECT, INSERT, DELETE ON `polibatam_verify`.`model_has_roles` TO `pv_app`@`127.0.0.1`
+GRANT SELECT, INSERT, UPDATE ON `polibatam_verify`.`notifications` TO `pv_app`@`127.0.0.1`
+GRANT SELECT, INSERT, DELETE ON `polibatam_verify`.`password_reset_tokens` TO `pv_app`@`127.0.0.1`
+GRANT SELECT, INSERT, UPDATE, DELETE ON `polibatam_verify`.`peminatan_periodes` TO `pv_app`@`127.0.0.1`
+GRANT SELECT, INSERT, UPDATE, DELETE ON `polibatam_verify`.`peminatans` TO `pv_app`@`127.0.0.1`
+GRANT SELECT, INSERT, UPDATE ON `polibatam_verify`.`pendaftarans` TO `pv_app`@`127.0.0.1`
+GRANT SELECT, INSERT, UPDATE ON `polibatam_verify`.`pengaturans` TO `pv_app`@`127.0.0.1`
+GRANT SELECT, INSERT, UPDATE ON `polibatam_verify`.`periode_akademiks` TO `pv_app`@`127.0.0.1`
+GRANT SELECT, INSERT, UPDATE ON `polibatam_verify`.`periode_pendaftarans` TO `pv_app`@`127.0.0.1`
+GRANT SELECT ON `polibatam_verify`.`permissions` TO `pv_app`@`127.0.0.1`
+GRANT SELECT, INSERT, UPDATE, DELETE ON `polibatam_verify`.`personal_access_tokens` TO `pv_app`@`127.0.0.1`
+GRANT SELECT, INSERT, UPDATE ON `polibatam_verify`.`peserta_didiks` TO `pv_app`@`127.0.0.1`
+GRANT SELECT, INSERT, UPDATE ON `polibatam_verify`.`refund_items` TO `pv_app`@`127.0.0.1`
+GRANT SELECT, INSERT, UPDATE ON `polibatam_verify`.`refunds` TO `pv_app`@`127.0.0.1`
+GRANT SELECT, INSERT, UPDATE ON `polibatam_verify`.`rekening_institusis` TO `pv_app`@`127.0.0.1`
+GRANT SELECT ON `polibatam_verify`.`role_has_permissions` TO `pv_app`@`127.0.0.1`
+GRANT SELECT ON `polibatam_verify`.`roles` TO `pv_app`@`127.0.0.1`
+GRANT SELECT, INSERT, UPDATE, DELETE ON `polibatam_verify`.`sessions` TO `pv_app`@`127.0.0.1`
+GRANT SELECT, INSERT, UPDATE ON `polibatam_verify`.`tagihans` TO `pv_app`@`127.0.0.1`
+GRANT SELECT, INSERT ON `polibatam_verify`.`tarifs` TO `pv_app`@`127.0.0.1`
+GRANT SELECT, INSERT, UPDATE, DELETE ON `polibatam_verify`.`telescope_entries_tags` TO `pv_app`@`127.0.0.1`
+GRANT SELECT, INSERT, UPDATE, DELETE ON `polibatam_verify`.`telescope_entries` TO `pv_app`@`127.0.0.1`
+GRANT SELECT, INSERT, UPDATE, DELETE ON `polibatam_verify`.`telescope_monitoring` TO `pv_app`@`127.0.0.1`
+GRANT SELECT, INSERT, UPDATE, DELETE ON `polibatam_verify`.`tracks` TO `pv_app`@`127.0.0.1`
+GRANT SELECT, INSERT, UPDATE ON `polibatam_verify`.`users` TO `pv_app`@`127.0.0.1`
+GRANT SELECT, INSERT ON `polibatam_verify`.`verifikasi_dokumens` TO `pv_app`@`127.0.0.1`

@@ -1,0 +1,17 @@
+Waktu uji: 2026-12-10T11:37:05Z  (aplikasi latihan http://127.0.0.1:8090, DB kb_p5 via p9_app)
+H1 GET / tanpa login (halaman terproteksi)                 -> HTTP 200 | 
+H2 POST /role tanpa login                                  -> HTTP 200 | 
+H3 POST /login admin_4342501012 password benar             -> HTTP 200 | Masuk sebagai admin_4342501012;Login berhasil;
+    Set-Cookie: Set-Cookie: PHPSESSID=<disamarkan>; path=/
+H4 POST /login user_4342501012 password salah              -> HTTP 401 | Login gagal: username atau password salah;
+H5 POST /login user_4342501012 password benar              -> HTTP 200 | Masuk sebagai user_4342501012;Login berhasil;
+H6 GET / sebagai user (allowed)                            -> HTTP 200 | Masuk sebagai user_4342501012;Fungsi khusus admin;
+H7 POST /role sebagai user (forbidden)                     -> HTTP 403 | Masuk sebagai user_4342501012;403 Forbidden : fungsi ini hanya untuk admin;
+H8 POST /hapus-user sebagai user (forbidden)               -> HTTP 403 | Masuk sebagai user_4342501012;403 Forbidden : fungsi ini hanya untuk admin;
+H9.1 POST /login admin password salah (beruntun)           -> HTTP 401 | Login gagal: username atau password salah;
+H9.2 POST /login admin password salah (beruntun)           -> HTTP 401 | Login gagal: username atau password salah;
+H9.3 POST /login admin password salah (beruntun)           -> HTTP 401 | Login gagal: username atau password salah;
+H9.4 POST /login admin password salah (beruntun)           -> HTTP 401 | Login gagal: username atau password salah;
+H9.5 POST /login admin password salah (beruntun)           -> HTTP 401 | Login gagal: username atau password salah;
+H10 POST /login admin password benar setelah 5x gagal      -> HTTP 200 | Masuk sebagai admin_4342501012;Login berhasil;
+H11 POST /role sebagai admin (allowed, ubah role user)     -> HTTP 200 | Masuk sebagai admin_4342501012;Role user_4342501012: role_a_4342501012 → role_b_4342501012 Kembali ;

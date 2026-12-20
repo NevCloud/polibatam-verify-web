@@ -1,0 +1,18 @@
+Waktu uji: 2026-12-10T11:33:40Z
+T1 GET verifikasi-berkas tanpa token                    -> 401 "code":"UNAUTHENTICATED"
+
+T2 POST auth/login password salah (bayu)                -> 422 "code":"VALIDATION_ERROR"
+
+T3 GET verifikasi-berkas token admin_silau              -> 200 
+T4 GET verifikasi-pembayaran token admin_silau          -> 403 "code":"FORBIDDEN"
+
+tagihan TG-UJI-0003 sebelum: belum_bayar 2026-11-25 23:12:24.919100
+T5 POST verifikasi-pembayaran/TG-UJI-0003/lunas silau   -> 403 "code":"FORBIDDEN"
+
+tagihan TG-UJI-0003 sesudah: belum_bayar 2026-11-25 23:12:24.919100
+T6 GET me token peserta                                 -> 403 "code":"FORBIDDEN"
+
+T7 GET verifikasi-pembayaran token admin_keuangan       -> 200 
+T8 GET verifikasi-berkas token palsu                    -> 401 "code":"UNAUTHENTICATED"
+
+T2b POST auth/login password salah + nama_perangkat -> {"success":false,"message":"Data yang dikirim tidak valid.","code":"VALIDATION_ERROR","errors":{"email":["Email atau password salah"]}} HTTP422

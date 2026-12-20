@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>P-M11-305-4342501012-Muhammad Fahad Arifin</title>
+<style>
+body { font-family: "Times New Roman", serif; font-size: 12pt; line-height: 1.5; }
+h1 { font-size: 14pt; font-weight: bold; text-align: center; }
+h2 { font-size: 12pt; font-weight: bold; }
+h3 { font-size: 12pt; font-weight: bold; font-style: italic; margin-left: 18pt; }
+p { text-align: justify; }
+.tengah { text-align: center; }
+.caption { text-align: center; font-style: italic; }
+table { border-collapse: collapse; width: 100%; }
+td, th { border: 1px solid #000; padding: 4pt 6pt; vertical-align: top; font-size: 11pt; }
+th { background: #dbe5f1; font-weight: bold; }
+.bukti td { background: #fff8dc; border: 1px dashed #b38f00; font-size: 10.5pt; }
+pre, .kode { font-family: Consolas, "Courier New", monospace; font-size: 9pt; background: #1e1e1e; color: #e6e6e6; padding: 6pt; white-space: pre-wrap; }
+.kodeterang { font-family: Consolas, "Courier New", monospace; font-size: 9pt; }
+.sampul td { border: none; padding: 1pt 4pt; font-size: 12pt; }
+</style>
+</head>
+<body>
+
+<!-- ================= SAMPUL ================= -->
+<p class="tengah"><b>TUGAS PRAKTIKUM</b><br><b>MINGGU KE-11</b><br><b>RPL318 – KEAMANAN BASIS DATA</b></p>
+<p class="tengah"><b>Injection dan Mitigasinya (TP3.2)</b></p>
+<p class="tengah">[Logo Polibatam]</p>
+<table class="sampul" style="width:auto; margin-left:auto; margin-right:auto;">
+<tr><td>NAMA ANGGOTA</td><td>: Muhammad Fahad Arifin – 4342501012</td></tr>
+<tr><td></td><td>&nbsp; Citra Paulia – 4342501022</td></tr>
+<tr><td></td><td>&nbsp; Charoline Feby Riyani – 4342501009</td></tr>
+<tr><td></td><td>&nbsp; Glachia Lindri – 4342511066</td></tr>
+<tr><td></td><td>&nbsp; Naufal Ruanda Razha – 4342511075</td></tr>
+<tr><td></td><td>&nbsp; Carlos Bungaran Simatupang – 4342501019</td></tr>
+<tr><td>KELAS</td><td>: TRPL 3A Pagi</td></tr>
+<tr><td>KODE PBL</td><td>: PBL TRPL - 305</td></tr>
+</table>
+<p class="tengah"><b>PROGRAM STUDI TEKNOLOGI REKAYASA PERANGKAT LUNAK<br>JURUSAN TEKNIK INFORMATIKA<br>POLITEKNIK NEGERI BATAM<br>2026</b></p>
+
+<br style="page-break-before: always">
+
+<!-- ================= BAB 1 ================= -->
+<h2>BAB 1: INDIVIDU</h2>
+<p><b>Dikerjakan oleh:</b> Muhammad Fahad Arifin – 4342501012</p>
+<p><b>Lingkungan praktikum:</b> MySQL Community Server 9.7.0 di Laragon (Windows, localhost) dengan database latihan <b>kb_p5</b>, database yang sama dengan praktikum sebelumnya (Minggu 5, 9, dan 10). Tabel dummy <b>lab_users</b> dibuat di kb_p5 sesuai dataset modul. Alur yang diuji sesuai scope modul: <b>Laravel REST API → MySQL</b>. Endpoint dibuat pada aplikasi lab Laravel terpisah (<span class="kodeterang">doc/praktikum/minggu-11/lab-laravel</span>, framework Laravel 13 dari proyek) yang dijalankan dengan <span class="kodeterang">php -S 127.0.0.1:8111 -t public</span>, sehingga endpoint rentan tidak pernah masuk ke aplikasi Polibatam Verify.</p>
+<p><b>Akun database yang digunakan:</b> aplikasi lab terhubung ke kb_p5 memakai akun <b>p11_lab@127.0.0.1</b> yang hanya memiliki SELECT pada tabel kb_p5.lab_users. Setiap respons endpoint lab menampilkan jumlah record (<span class="kodeterang">jumlah</span>), data, dan kueri yang benar-benar dikirim ke MySQL (<span class="kodeterang">kueri.sql</span> dan <span class="kodeterang">kueri.bindings</span>) sebagai evidence.</p>
+<p><b>Input pengujian:</b> input normal <span class="kodeterang">andi@example.test</span>; input injection benign dari modul <span class="kodeterang">' OR 1=1 --</span>, serta variasi <span class="kodeterang">' OR 1=1 -- -</span> (penjelasan pada langkah 2). Payload hanya mengubah kondisi WHERE pada data dummy.</p>
+<p><b>Sanitasi screenshot:</b> password akun p11_lab, isi file .env, dan APP_KEY tidak ditampilkan atau ditutup kotak abu-abu. Tidak ada token, API key, atau secret lain yang terlihat.</p>
+<p><b>Persiapan (sekali, tanpa screenshot):</b> (1) sesi root <span class="kodeterang">mysql -uroot -p --protocol=MEMORY</span>, jalankan <span class="kodeterang">individu/00_siapkan_lab.sql</span> setelah mengganti &lt;PASSWORD_P11_LAB&gt;; (2) salin <span class="kodeterang">lab-laravel/.env.example</span> menjadi <span class="kodeterang">.env</span>, isi DB_PASSWORD; (3) dari folder lab-laravel jalankan <span class="kodeterang">php -S 127.0.0.1:8111 -t public</span>.</p>
+
+<h2>1. Vulnerable – Menjalankan Endpoint yang Sengaja Rentan</h2>
+<h3>1.1 Dataset dummy pada kb_p5</h3>
+<table class="bukti"><tr><td><b>[Tempel screenshot]</b> Terminal MySQL root: <span class="kodeterang">USE kb_p5; SELECT * FROM lab_users;</span> → 3 baris (Andi Demo, Budi Demo, Citra Demo). Bagian CREATE USER pada skrip persiapan jangan ikut di-screenshot (berisi password).</td></tr></table>
+<p class="caption">Gambar 1. Dataset dummy lab_users pada database kb_p5</p>
+<p><b>Keterangan:</b> Tabel lab_users berisi tiga record dummy sesuai modul. Jumlah 3 baris ini menjadi pembanding: input normal seharusnya hanya mengembalikan 1 baris.</p>
+
+<h3>1.2 Kode endpoint rentan (concatenation)</h3>
+<pre>// LAB ONLY - sengaja rentan (Langkah 1)
+public function vulnerableSearch(Request $request): JsonResponse
+{
+    $email = $request-&gt;query('email');
+
+    $sql = "SELECT id, name, email
+            FROM lab_users
+            WHERE email = '" . $email . "'";
+
+    return $this-&gt;jawab(fn () =&gt; DB::select($sql));
+}</pre>
+<table class="bukti"><tr><td><b>[Tempel screenshot]</b> VS Code: <span class="kodeterang">lab-laravel/app/LabController.php</span> fungsi <span class="kodeterang">vulnerableSearch</span> dan <span class="kodeterang">routes/api.php</span> baris <span class="kodeterang">/lab/vulnerable-search</span>.</td></tr></table>
+<p class="caption">Gambar 2. Kode endpoint GET /api/lab/vulnerable-search yang menggabungkan input ke string SQL</p>
+<p><b>Keterangan:</b> Nilai parameter <span class="kodeterang">email</span> dari request disambung langsung ke string SQL dengan operator titik (<span class="kodeterang">"' . $email . '"</span>), lalu dieksekusi dengan <span class="kodeterang">DB::select($sql)</span> tanpa binding. Fungsi <span class="kodeterang">jawab()</span> hanya mengembalikan hasil dan mencatat SQL yang dikirim ke MySQL untuk evidence.</p>
+
+<h3>1.3 Request dan response normal</h3>
+<table class="bukti"><tr><td><b>[Tempel screenshot]</b> Browser/Postman: <span class="kodeterang">GET http://127.0.0.1:8111/api/lab/vulnerable-search?email=andi@example.test</span> beserta response JSON dan status 200.</td></tr></table>
+<p class="caption">Gambar 3. Response normal endpoint rentan untuk email andi@example.test</p>
+<p><b>Keterangan:</b> Input normal mengembalikan <span class="kodeterang">"jumlah": 1</span>, yaitu hanya record Andi Demo. Field <span class="kodeterang">kueri.sql</span> memperlihatkan SQL final <span class="kodeterang">SELECT id, name, email FROM lab_users WHERE email = 'andi@example.test'</span> dengan <span class="kodeterang">bindings: []</span>: nilai email sudah menyatu dengan perintah SQL. Untuk input normal fungsi tampak benar, sehingga kerentanan tidak terlihat dari perilaku biasa.</p>
+
+<h3>1.4 Pencatatan asset</h3>
+<table>
+<tr><th>Asset</th><th>Nilai</th></tr>
+<tr><td>Endpoint</td><td>GET /api/lab/vulnerable-search?email=…</td></tr>
+<tr><td>Query</td><td>SELECT id, name, email FROM lab_users WHERE email = '&lt;input&gt;'</td></tr>
+<tr><td>Tabel</td><td>kb_p5.lab_users (3 record dummy)</td></tr>
+<tr><td>Akun DB aplikasi</td><td>p11_lab@127.0.0.1 (SELECT pada kb_p5.lab_users)</td></tr>
+</table>
+<p><b>Status:</b> VULNERABLE.</p>
+
+<h2>2. Attack/Test – Membuktikan Input Dapat Memengaruhi Query</h2>
+<h3>2.1 Input lab dari modul: ' OR 1=1 --</h3>
+<table class="bukti"><tr><td><b>[Tempel screenshot]</b> <span class="kodeterang">GET /api/lab/vulnerable-search?email=' OR 1=1 --</span> (di Postman isi nilai parameter apa adanya; di browser tulis <span class="kodeterang">?email=%27%20OR%201%3D1%20--</span>). Tampilkan response 500 berisi pesan error 1064.</td></tr></table>
+<p class="caption">Gambar 4. Payload modul menghasilkan ERROR 1064 (temuan)</p>
+<p><b>Keterangan – Evidence/temuan error:</b> Response berisi <span class="kodeterang">SQLSTATE[42000]: Syntax error or access violation: 1064 You have an error in your SQL syntax … near ''' at line 3</span>. Artinya MySQL menerima perintah yang strukturnya rusak: tanda kutip pada input menutup string email lebih awal, lalu sisa input (<span class="kodeterang">OR 1=1 --</span>) dibaca sebagai SQL. Error ini sudah menunjukkan bahwa input diperlakukan sebagai sintaks SQL, bukan data. Penyebab payload tidak menghasilkan baris adalah dua hal: (1) MySQL hanya menganggap <span class="kodeterang">--</span> sebagai komentar bila diikuti spasi; (2) middleware bawaan Laravel <span class="kodeterang">TrimStrings</span> membuang spasi di akhir input, sehingga SQL final menjadi <span class="kodeterang">… WHERE email = '' OR 1=1 --'</span> dan kutip penutup bawaan kode tidak ikut terkomentari. Sesuai catatan modul, error ini tidak "diperbaiki" dan tidak dilanjutkan dengan payload yang lebih agresif.</p>
+
+<h3>2.2 Input yang sama dengan penutup komentar: ' OR 1=1 -- -</h3>
+<table class="bukti"><tr><td><b>[Tempel screenshot]</b> <span class="kodeterang">GET /api/lab/vulnerable-search?email=' OR 1=1 -- -</span> (browser: <span class="kodeterang">?email=%27%20OR%201%3D1%20--%20-</span>). Tampilkan response 200 dengan jumlah 3 dan field kueri.sql.</td></tr></table>
+<p class="caption">Gambar 5. Response endpoint rentan untuk input injection: 3 record</p>
+<p><b>Keterangan:</b> Logikanya sama dengan payload modul (<span class="kodeterang">OR 1=1</span> lalu komentar), hanya ditambah satu karakter <span class="kodeterang">-</span> agar spasi setelah <span class="kodeterang">--</span> tidak terhapus TrimStrings. Response mengembalikan <span class="kodeterang">"jumlah": 3</span> (Andi, Budi, Citra). SQL final yang tercatat: <span class="kodeterang">SELECT id, name, email FROM lab_users WHERE email = '' OR 1=1 -- -'</span>. Kondisi WHERE berubah menjadi <span class="kodeterang">email = '' OR 1=1</span> yang selalu benar, sedangkan kutip penutup dari kode menjadi bagian komentar.</p>
+<table>
+<tr><th>Input</th><th>Jumlah record</th><th>Hasil</th></tr>
+<tr><td>andi@example.test (normal)</td><td>1</td><td>sesuai fungsi</td></tr>
+<tr><td>' OR 1=1 --</td><td>error 1064</td><td>struktur SQL rusak oleh input</td></tr>
+<tr><td>' OR 1=1 -- -</td><td>3</td><td>logika WHERE berubah (lebih banyak dari normal)</td></tr>
+</table>
+<p><b>Status:</b> CONFIRMED. Input diperlakukan sebagai SQL syntax, bukan literal data, sehingga pemisahan data dan perintah gagal.</p>
+
+<h2>3. Root Cause – Mengidentifikasi Kode Penyebab</h2>
+<table class="bukti"><tr><td><b>[Tempel screenshot]</b> Kode <span class="kodeterang">vulnerableSearch</span> yang diberi anotasi (kotak/panah): baris <span class="kodeterang">$email = $request-&gt;query('email')</span>, baris concatenation, dan baris <span class="kodeterang">DB::select($sql)</span>.</td></tr></table>
+<p class="caption">Gambar 6. Anotasi titik masuk input, root cause, dan execution point</p>
+<table>
+<tr><th>Kode/Pola</th><th>Analisis</th><th>Status</th></tr>
+<tr><td class="kodeterang">$email = $request-&gt;query('email')</td><td>untrusted input dari query string</td><td>perlu diperlakukan sebagai data</td></tr>
+<tr><td class="kodeterang">"... WHERE email = '" . $email . "'"</td><td>input digabung ke SQL string</td><td><b>ROOT CAUSE</b></td></tr>
+<tr><td class="kodeterang">DB::select($sql)</td><td>mengeksekusi SQL final tanpa bindings</td><td>execution point</td></tr>
+</table>
+<p><b>Keterangan:</b> Root cause bukan "input tidak divalidasi", melainkan cara query dibangun: nilai request ditempelkan ke teks SQL sebelum dikirim ke MySQL, sehingga parser MySQL tidak bisa membedakan bagian perintah dan bagian data. Validasi format email akan menolak payload ini, tetapi tanpa memperbaiki query construction, input lain yang lolos validasi tetap bisa mengubah struktur query.</p>
+
+<h2>4. Mitigation – Parameterized Query</h2>
+<pre>// Langkah 4 - parameterized query
+public function safeSearch(Request $request): JsonResponse
+{
+    $email = $request-&gt;query('email');
+
+    return $this-&gt;jawab(fn () =&gt; DB::select(
+        'SELECT id, name, email
+         FROM lab_users
+         WHERE email = ?',          // placeholder
+        [$email]                    // binding
+    ));
+}</pre>
+<table class="bukti"><tr><td><b>[Tempel screenshot]</b> Kode <span class="kodeterang">safeSearch</span>; tandai placeholder <span class="kodeterang">?</span> dan binding <span class="kodeterang">[$email]</span>. Bila memakai Git, boleh juga screenshot diff vulnerable vs safe.</td></tr></table>
+<p class="caption">Gambar 7. Kode endpoint GET /api/lab/safe-search dengan placeholder dan binding</p>
+<p><b>Keterangan:</b> Struktur SQL ditulis tetap dengan placeholder <span class="kodeterang">?</span>, sedangkan nilai email dikirim terpisah lewat array binding <span class="kodeterang">[$email]</span>. PDO mengirim perintah SQL dan nilai parameter secara terpisah ke MySQL, sehingga apa pun isi email hanya dibandingkan sebagai satu nilai string dan tidak pernah di-parse sebagai SQL. <b>Status:</b> MITIGATED.</p>
+
+<h2>5. Query Builder / Eloquent – Alternatif Aman</h2>
+<pre>// Langkah 5 - Query Builder
+$rows = DB::table('lab_users')
+    -&gt;select('id', 'name', 'email')
+    -&gt;where('email', $email)
+    -&gt;get();
+
+// Langkah 6 - Eloquent
+$rows = LabUser::query()
+    -&gt;where('email', $email)
+    -&gt;get(['id', 'name', 'email']);</pre>
+<table class="bukti"><tr><td><b>[Tempel screenshot]</b> (a) Kode <span class="kodeterang">builderSearch</span> dan <span class="kodeterang">eloquentSearch</span>; (b) response <span class="kodeterang">/api/lab/builder-search?email=' OR 1=1 -- -</span> yang menampilkan <span class="kodeterang">jumlah: 0</span> dan <span class="kodeterang">kueri.sql</span> dengan tanda <span class="kodeterang">?</span>.</td></tr></table>
+<p class="caption">Gambar 8. Query Builder dan Eloquent menghasilkan SQL ber-placeholder</p>
+<p><b>Keterangan:</b> Kedua alternatif menghasilkan SQL yang sama: <span class="kodeterang">select `id`, `name`, `email` from `lab_users` where `email` = ?</span> dengan nilai email di <span class="kodeterang">bindings</span>. Developer menyatakan kondisi lewat method framework (<span class="kodeterang">where('email', $email)</span>) tanpa menyusun string SQL. Keamanannya berasal dari binding yang dilakukan method tersebut, bukan dari nama ORM: Eloquent tetap bisa rentan bila memakai <span class="kodeterang">whereRaw</span>/<span class="kodeterang">DB::raw</span> yang ditempeli input.</p>
+
+<h2>6. Raw Query Review</h2>
+<table>
+<tr><th>Pola</th><th>Kode</th><th>Variabel request di SQL string?</th><th>Concatenation?</th><th>Placeholder + bindings?</th><th>Klasifikasi</th></tr>
+<tr><td>Raw query interpolasi</td><td class="kodeterang">DB::select("... WHERE email = '$email'")</td><td>Ya</td><td>Ya (interpolasi string)</td><td>Tidak</td><td><b>RENTAN – jangan digunakan</b></td></tr>
+<tr><td>Raw query dengan binding</td><td class="kodeterang">DB::select('... WHERE email = ?', [$email])</td><td>Tidak</td><td>Tidak</td><td>Ya</td><td><b>AMAN</b></td></tr>
+<tr><td>Raw expression dengan binding</td><td class="kodeterang">-&gt;whereRaw('email = ?', [$email])</td><td>Tidak</td><td>Tidak</td><td>Ya</td><td><b>AMAN</b></td></tr>
+</table>
+<table class="bukti"><tr><td><b>[Tempel screenshot]</b> Response <span class="kodeterang">/api/lab/whereraw-search?email=' OR 1=1 -- -</span>: <span class="kodeterang">jumlah: 0</span>, <span class="kodeterang">where email = ?</span>, bindings berisi input.</td></tr></table>
+<p class="caption">Gambar 9. whereRaw dengan binding tetap memisahkan nilai dari SQL</p>
+<p><b>Keterangan:</b> Ketiga pola sama-sama memakai SQL mentah, tetapi hanya pola pertama yang rentan karena variabel request masuk ke dalam string SQL. Kueri lab tidak memakai nama tabel/kolom dinamis dari request. Bila identifier dinamis diperlukan (mis. kolom urutan), nilainya harus dipilih dari allow-list yang ditentukan aplikasi, karena placeholder <span class="kodeterang">?</span> hanya berlaku untuk nilai, bukan untuk nama tabel/kolom.</p>
+
+<h2>7. Retest – Input yang Sama</h2>
+<table class="bukti"><tr><td><b>[Tempel screenshot]</b> Tiga request ke <span class="kodeterang">/api/lab/safe-search</span>: (a) <span class="kodeterang">email=andi@example.test</span>, (b) <span class="kodeterang">email=' OR 1=1 --</span>, (c) <span class="kodeterang">email=' OR 1=1 -- -</span>. Tampilkan jumlah dan bindings tiap response.</td></tr></table>
+<p class="caption">Gambar 10. Retest positif dan negatif pada endpoint yang sudah dimitigasi</p>
+<table>
+<tr><th>Retest</th><th>Input</th><th>Expected</th><th>Hasil</th><th>Bukti</th></tr>
+<tr><td>Positive</td><td>andi@example.test</td><td>1 record sesuai</td><td>jumlah 1 (Andi Demo)</td><td>fungsi normal tidak rusak</td></tr>
+<tr><td>Negative</td><td>' OR 1=1 --</td><td>0 record / literal no-match</td><td>jumlah 0; bindings ["' OR 1=1 --"]; tanpa error 1064</td><td>input tidak mengubah query</td></tr>
+<tr><td>Negative</td><td>' OR 1=1 -- -</td><td>0 record / literal no-match</td><td>jumlah 0; bindings ["' OR 1=1 -- -"]</td><td>input tidak mengubah query</td></tr>
+</table>
+<p><b>Keterangan:</b> Setelah binding, payload yang sama dicari sebagai alamat email literal, dan karena tidak ada email bernilai <span class="kodeterang">' OR 1=1 -- -</span>, hasilnya 0 record. Payload modul yang sebelumnya memicu error 1064 kini juga tidak menimbulkan error, karena kutip di dalamnya tidak lagi dibaca MySQL sebagai penutup string. <b>Status:</b> PASS.</p>
+
+<h2>8. Secure – Perbandingan Sebelum dan Sesudah</h2>
+<table>
+<tr><th>Aspek</th><th>Sebelum</th><th>Sesudah</th><th>Evidence</th><th>Kesimpulan</th></tr>
+<tr><td>Query construction</td><td>concatenation</td><td>placeholder + binding</td><td>Gambar 2 vs 7</td><td>root cause dihapus</td></tr>
+<tr><td>Normal input</td><td>1 row</td><td>1 row</td><td>Gambar 3 vs 10</td><td>fungsi tetap bekerja</td></tr>
+<tr><td>Test input</td><td>3 row / error 1064</td><td>0 row (literal no-match)</td><td>Gambar 4–5 vs 10</td><td>test tidak lagi mengubah SQL</td></tr>
+<tr><td>DB account</td><td>p11_lab, SELECT 1 tabel</td><td>tetap least privilege</td><td>Gambar 11</td><td>defense in depth</td></tr>
+</table>
+
+<h3>8.1 Pemeriksaan least privilege (Langkah 10)</h3>
+<table class="bukti"><tr><td><b>[Tempel screenshot]</b> Sesi root: <span class="kodeterang">source individu/10_least_privilege.sql</span> → <span class="kodeterang">SHOW GRANTS FOR 'p11_lab'@'127.0.0.1';</span></td></tr></table>
+<p class="caption">Gambar 11. Hak akses akun aplikasi lab p11_lab</p>
+<p><b>Keterangan:</b> Akun p11_lab hanya memiliki <span class="kodeterang">GRANT USAGE ON *.*</span> dan <span class="kodeterang">GRANT SELECT ON kb_p5.lab_users</span>. Endpoint hanya membutuhkan SELECT, dan akun tidak punya DROP/CREATE/UPDATE/DELETE maupun GRANT OPTION, serta terpisah dari root. Karena itu, ketika endpoint masih rentan, dampak injection terbatas pada membaca tabel lab_users. Least privilege membatasi dampak, tetapi tidak menggantikan parameterization.</p>
+<p><b>Status:</b> SECURE FOR TEST CASE. Test case injection yang sama tidak lagi dapat mengubah struktur query. Ini bukan klaim bahwa seluruh aplikasi bebas dari semua vulnerability.</p>
+
+<h2>9. Rekapitulasi Praktikum Individu</h2>
+<table>
+<tr><th>Tahap</th><th>Tugas</th><th>Evidence</th><th>Status</th><th>Bukti Screenshot</th></tr>
+<tr><td>1. Vulnerable</td><td>jalankan normal request pada vulnerable endpoint</td><td>code + normal response</td><td>Comply</td><td>Gambar 1–3</td></tr>
+<tr><td>2. Attack/Test</td><td>gunakan benign injection input</td><td>input + changed result</td><td>Comply (payload modul memicu error 1064; variasi -- - mengembalikan 3 record)</td><td>Gambar 4–5</td></tr>
+<tr><td>3. Root Cause</td><td>tandai concatenation dan execution point</td><td>annotated code</td><td>Comply</td><td>Gambar 6</td></tr>
+<tr><td>4. Mitigation</td><td>ubah ke binding</td><td>safe code</td><td>Comply</td><td>Gambar 7</td></tr>
+<tr><td>5. Query Builder/Eloquent</td><td>buat satu alternatif safe</td><td>code</td><td>Comply (keduanya dibuat)</td><td>Gambar 8</td></tr>
+<tr><td>6. Raw Query Review</td><td>klasifikasikan tiga pola raw query</td><td>analysis</td><td>Comply</td><td>Gambar 9</td></tr>
+<tr><td>7. Retest</td><td>gunakan input yang sama</td><td>response</td><td>Comply</td><td>Gambar 10</td></tr>
+<tr><td>8. Secure</td><td>bandingkan before/after</td><td>summary table</td><td>Comply</td><td>Tabel bagian 8, Gambar 11</td></tr>
+</table>
+
+<br style="page-break-before: always">
+
+<!-- ================= BAB 2 ================= -->
+<h2>BAB 2: LATIHAN TIM</h2>
+<p><b>Scope proyek:</b> Mobile App (Flutter) → REST API /api/v1 (Laravel 13, Sanctum) → akun MySQL <b>pv_app</b> → database <b>polibatam_verify</b>. Pengujian dilakukan pada salinan lokal dengan data dummy. Sesuai modul, tim tidak menambahkan vulnerability ke main branch: proyek di-review lebih dulu, dan demonstrasi vulnerability memakai endpoint lab terpisah (Bab 1).</p>
+
+<h2>2.1 Inventarisasi Endpoint yang Menerima Input dan Mengakses MySQL</h2>
+<p><b>Dikerjakan oleh:</b> Muhammad Fahad Arifin</p>
+<table class="bukti"><tr><td><b>[Tempel screenshot]</b> Terminal proyek: <span class="kodeterang">php artisan route:list --path=api/v1 --except-vendor</span> (17 route).</td></tr></table>
+<p class="caption">Gambar 12. Daftar route REST API v1 Polibatam Verify</p>
+<table>
+<tr><th>Endpoint</th><th>Input dari klien</th><th>Akses MySQL</th></tr>
+<tr><td>POST /auth/login, /auth/two-factor</td><td>email, password, kode TOTP, challenge_token (body)</td><td>users, personal_access_tokens, audit_logs</td></tr>
+<tr><td>GET /verifikasi-berkas</td><td>periode, peminatan, track, jenis, per_page (query string)</td><td>pendaftarans + join peminatan/track</td></tr>
+<tr><td>GET /verifikasi-berkas/{id}; PUT …/dokumen/{dokumen}; POST …/selesai</td><td>id route, keputusan, kriteria, catatan, versi</td><td>pendaftarans, dokumens, verifikasi_dokumens</td></tr>
+<tr><td>GET /verifikasi-pembayaran</td><td>jenis, semester_ke, peminatan, periode, siap</td><td>tagihans + pendaftarans</td></tr>
+<tr><td>GET /verifikasi-pembayaran/{tagihan}; POST …/lunas, …/tolak</td><td>kode_referensi (route), alasan, versi</td><td>tagihans, bukti_pembayarans, peserta_didiks</td></tr>
+<tr><td>GET /berkas/{jenis}/{id}/unduh, /tautan; GET/PATCH /notifikasi</td><td>jenis, id route</td><td>dokumen_versis, bukti_pembayarans, notifications</td></tr>
+</table>
+<p><b>Keterangan:</b> Ada 17 route API v1, dan semuanya kecuali login menuntut token Sanctum dengan role Admin SILAU/Admin Keuangan. Input dari klien masuk lewat query string, body, dan parameter route. Endpoint dengan filter teks bebas yang paling relevan untuk diuji adalah GET /verifikasi-berkas (parameter <span class="kodeterang">track</span> berupa string).</p>
+
+<h2>2.2 Pencarian Raw SQL dan Input yang Masuk ke SQL String</h2>
+<p><b>Dikerjakan oleh:</b> Citra Paulia</p>
+<table class="bukti"><tr><td><b>[Tempel screenshot]</b> VS Code Search (regex) pada folder <span class="kodeterang">app/</span>: <span class="kodeterang">DB::raw|whereRaw|selectRaw|orderByRaw|havingRaw|DB::select|DB::statement</span> → daftar hasil.</td></tr></table>
+<p class="caption">Gambar 13. Hasil pencarian pola raw SQL pada kode proyek</p>
+<table>
+<tr><th>Lokasi</th><th>Pola</th><th>Ada nilai request di SQL string?</th><th>Hasil review</th></tr>
+<tr><td>Web/Admin/DasborController.php:54</td><td class="kodeterang">selectRaw("{$kolom} AS nama, COUNT(*) AS n")</td><td>Tidak. $kolom hanya diisi kode aplikasi: 't.nama' atau 'm.nama' (baris 66–67)</td><td>Aman (identifier dari allow-list tetap)</td></tr>
+<tr><td>Web/Keuangan/RefundController.php:45</td><td class="kodeterang">orderByRaw("FIELD(status, 'diproses', …)")</td><td>Tidak, string konstan</td><td>Aman</td></tr>
+<tr><td>Queries/RekapKeuanganQuery.php:29, 36</td><td class="kodeterang">selectRaw("… jatuh_tempo &lt; ? …", [$hariIni, …])</td><td>Tidak, tanggal lewat binding ?</td><td>Aman</td></tr>
+<tr><td>Services/AuditLogger.php:88, 140</td><td class="kodeterang">DB::selectOne('SELECT GET_LOCK(?, 5)…', [self::KUNCI])</td><td>Tidak, konstanta lewat binding</td><td>Aman</td></tr>
+<tr><td>Queries/AntreanVerifikasiQuery.php:31; KuotaQuery.php:50; AntreanPembayaranQuery.php:47; BuatArsipPeriode.php:75; DasborController.php:49, 107; RefundController.php:37; RekapKeuanganQuery.php:57</td><td class="kodeterang">DB::raw(1), selectRaw('status, COUNT(*) n') dsb.</td><td>Tidak, string konstan</td><td>Aman</td></tr>
+<tr><td>Pencarian teks (AntreanVerifikasiQuery:62, AntreanPembayaranQuery:41, AkunAdminQuery:35, DataPendaftaranQuery:66)</td><td class="kodeterang">where('nama_lengkap', 'like', '%'.$q.'%')</td><td>Nilai request masuk lewat binding, bukan SQL string</td><td>Aman dari SQLi. Temuan rendah: tiga query belum meng-escape wildcard <span class="kodeterang">%</span>/<span class="kodeterang">_</span>, sedangkan DataPendaftaranQuery sudah (<span class="kodeterang">addcslashes</span>)</td></tr>
+</table>
+<p><b>Keterangan:</b> Tidak ditemukan variabel request yang digabung ke SQL string. Semua nilai dari request masuk lewat <span class="kodeterang">where()</span>/<span class="kodeterang">?</span> binding atau di-cast ke integer (<span class="kodeterang">(int) $f['peminatan']</span>). Satu-satunya identifier dinamis (<span class="kodeterang">$kolom</span>) berasal dari dua nilai tetap di kode. Temuan wildcard LIKE bukan SQL injection karena struktur query tidak berubah, hanya karakter <span class="kodeterang">%</span>/<span class="kodeterang">_</span> yang bermakna "sembarang karakter" pada pencarian. Temuan ini dicatat sebagai baseline dan belum diubah.</p>
+
+<h2>2.3 Uji Injection pada Endpoint Proyek</h2>
+<p><b>Dikerjakan oleh:</b> Charoline Feby Riyani</p>
+<p>Endpoint yang dipilih: <b>GET /api/v1/verifikasi-berkas</b> dengan token Admin SILAU (data dummy lokal). Parameter <span class="kodeterang">track</span> masuk ke kode sebagai <span class="kodeterang">$t-&gt;where('kode', (string) $f['track'])</span>.</p>
+<table class="bukti"><tr><td><b>[Tempel screenshot]</b> Postman dengan token Admin SILAU (token disamarkan): (a) <span class="kodeterang">?track=TI</span>, (b) <span class="kodeterang">?track=' OR 1=1 -- -</span>, (c) <span class="kodeterang">?track=TI' OR '1'='1</span>. Tampilkan jumlah data / <span class="kodeterang">meta.total</span>.</td></tr></table>
+<p class="caption">Gambar 14. Respons filter track untuk input normal dan input injection</p>
+<pre>== GET /api/v1/verifikasi-berkas                       → jumlah_data=8 (tanpa filter)
+== GET /api/v1/verifikasi-berkas?track=TI              → jumlah_data=8
+== GET /api/v1/verifikasi-berkas?track=' OR 1=1 -- -   → jumlah_data=0
+== GET /api/v1/verifikasi-berkas?track=TI' OR '1'='1   → jumlah_data=0
+== GET /api/v1/verifikasi-berkas?peminatan=1 OR 1=1    → jumlah_data=0  (di-cast menjadi 1)
+== GET /api/v1/verifikasi-berkas?jenis=baru' OR 1=1 -- - → jumlah_data=8 (nilai di luar allow-list, filter diabaikan)</pre>
+<p><b>Keterangan:</b> Input normal <span class="kodeterang">TI</span> mengembalikan 8 pendaftar. Input injection mengembalikan 0, artinya dicari sebagai kode track literal <span class="kodeterang">' OR 1=1 -- -</span> yang tidak ada. Parameter <span class="kodeterang">peminatan</span> di-cast ke integer sehingga <span class="kodeterang">1 OR 1=1</span> menjadi 1. Parameter <span class="kodeterang">jenis</span> hanya dipakai bila nilainya tepat <span class="kodeterang">revisi</span>/<span class="kodeterang">baru</span>, sehingga nilai lain diabaikan (hasil sama dengan tanpa filter, bukan perluasan data). Tidak ada respons yang lebih luas dari kondisi normal dan tidak ada error SQL. Karena tidak ditemukan vulnerable query di proyek, langkah 5 modul (mendokumentasikan kondisi Vulnerable pada kode proyek) tidak berlaku.</p>
+
+<h2>2.4 Demonstrasi Endpoint Lab Terpisah dan Bukti Binding Proyek</h2>
+<p><b>Dikerjakan oleh:</b> Glachia Lindri</p>
+<table class="bukti"><tr><td><b>[Tempel screenshot]</b> (a) Response <span class="kodeterang">/api/lab/vulnerable-search?email=' OR 1=1 -- -</span> (3 record) dari aplikasi lab; (b) Telescope proyek <span class="kodeterang">http://127.0.0.1:8000/telescope/requests</span>, buka request <span class="kodeterang">verifikasi-berkas?track=%27%20OR%201%3D1…</span> → tab Queries → query <span class="kodeterang">select count(*) … from pendaftarans</span>: kondisi <span class="kodeterang">`kode` = '\' OR 1=1 -- -'</span>.</td></tr></table>
+<p class="caption">Gambar 15. Vulnerability hanya pada endpoint lab; query proyek memakai binding</p>
+<p><b>Keterangan:</b> Endpoint lab menghasilkan 3 record karena input digabung ke SQL, sehingga SQL yang dijalankan menjadi <span class="kodeterang">email = '' OR 1=1 -- -'</span>. Pada proyek, input yang sama untuk filter track dikirim lewat parameter binding Laravel. Telescope mencatat query dengan nilai binding yang sudah di-escape: <span class="kodeterang">`kode` = '\' OR 1=1 -- -'</span>. Seluruh input tetap berada di dalam satu literal string dan tanda kutipnya di-escape menjadi <span class="kodeterang">\'</span>, sehingga <span class="kodeterang">OR 1=1</span> tidak dieksekusi sebagai kondisi dan hasilnya 0 data. Pewarnaan <span class="kodeterang">OR 1=1</span> di Telescope hanya penyorotan sintaks tampilan, bukan bagian perintah SQL. Endpoint lab tidak terhubung ke database proyek dan tidak berada di dalam aplikasi Polibatam Verify.</p>
+
+<h2>2.5 Refactor dan Retest dengan Input yang Sama</h2>
+<p><b>Dikerjakan oleh:</b> Naufal Ruanda Razha</p>
+<p>Karena tidak ada query proyek yang rentan, tidak ada refactor SQL injection yang diperlukan. Pola aman proyek yang sudah dipakai: Eloquent/Query Builder dengan <span class="kodeterang">where()</span>, selectRaw dengan binding <span class="kodeterang">?</span>, cast integer, dan allow-list nilai filter. Usulan perbaikan untuk temuan rendah (wildcard LIKE) dicatat sebagai rekomendasi: escape <span class="kodeterang">%</span>/<span class="kodeterang">_</span> dengan <span class="kodeterang">addcslashes($q, '%_\\')</span> seperti DataPendaftaranQuery. Rekomendasi ini belum diterapkan, mengikuti aturan bahwa mitigasi baru tidak diterapkan sebelum baseline terdokumentasi.</p>
+<table class="bukti"><tr><td><b>[Tempel screenshot]</b> Retest pada salinan lokal dengan input yang sama seperti 2.3 (Postman) dan hasil tes otomatis proyek <span class="kodeterang">php artisan test tests/Feature/P06</span> (15 lulus).</td></tr></table>
+<p class="caption">Gambar 16. Retest endpoint proyek dengan input yang sama</p>
+<table>
+<tr><th>Retest</th><th>Input</th><th>Expected</th><th>Hasil</th></tr>
+<tr><td>Positive</td><td>track=TI</td><td>data sesuai filter</td><td>8 pendaftar</td></tr>
+<tr><td>Negative</td><td>track=' OR 1=1 -- -</td><td>0 / literal no-match</td><td>0</td></tr>
+<tr><td>Negative</td><td>track=TI' OR '1'='1</td><td>0 / literal no-match</td><td>0</td></tr>
+</table>
+
+<h2>2.6 Evidence Chain, Least Privilege, dan Pembersihan Lab</h2>
+<p><b>Dikerjakan oleh:</b> Carlos Bungaran Simatupang</p>
+<table class="bukti"><tr><td><b>[Tempel screenshot]</b> MySQL: <span class="kodeterang">SHOW GRANTS FOR 'pv_app'@'127.0.0.1';</span> (jalankan oleh pv_dba/root, atau dari koneksi pv_app: <span class="kodeterang">SHOW GRANTS;</span>).</td></tr></table>
+<p class="caption">Gambar 17. Hak akses akun aplikasi proyek pv_app</p>
+<p><b>Keterangan:</b> Akun pv_app memiliki 40 baris GRANT per tabel (SELECT/INSERT/UPDATE, DELETE hanya pada tabel tertentu seperti cache, sessions, track/peminatan yang belum dipakai). Tidak ada DROP, CREATE, ALTER, ALL PRIVILEGES, maupun GRANT OPTION. Tabel audit_logs hanya <span class="kodeterang">SELECT, INSERT</span>. Seandainya ada injection, akun ini tidak dapat mengubah skema atau menghapus jejak audit.</p>
+<table>
+<tr><th>Tahap</th><th>Proyek Polibatam Verify</th><th>Status</th></tr>
+<tr><td>Vulnerable</td><td>Tidak ditemukan concatenation input ke SQL (2.2); demonstrasi memakai endpoint lab</td><td>Not Applicable pada proyek</td></tr>
+<tr><td>Attack/Test</td><td>Payload pada filter track/peminatan/jenis tidak memperluas hasil (2.3)</td><td>Comply</td></tr>
+<tr><td>Mitigation</td><td>Binding sudah dipakai sejak awal; tidak ada refactor SQLi</td><td>Comply</td></tr>
+<tr><td>Retest</td><td>Input yang sama → 0 / literal no-match (2.5)</td><td>Comply</td></tr>
+<tr><td>Secure</td><td>Secure for test case + least privilege pv_app (2.6)</td><td>Comply</td></tr>
+</table>
+<p><b>Pembersihan:</b> Endpoint rentan hanya ada di <span class="kodeterang">doc/praktikum/minggu-11/lab-laravel</span> (bukan di app/ atau routes/ proyek) dan tidak ikut deployment. Token Sanctum sementara untuk uji dihapus setelah pengujian. Setelah laporan dinilai, jalankan <span class="kodeterang">individu/99_bersihkan.sql</span> untuk menghapus akun p11_lab dan tabel lab_users.</p>
+
+<br style="page-break-before: always">
+
+<!-- ================= BAB 3 ================= -->
+<h2>BAB 3: KESIMPULAN</h2>
+<h2>3.1 Individu (kb_p5)</h2>
+<p>Endpoint lab yang menggabungkan input ke string SQL terbukti rentan: input normal mengembalikan 1 record, sedangkan input <span class="kodeterang">' OR 1=1 -- -</span> mengubah kondisi WHERE dan mengembalikan seluruh 3 record dummy. Root cause-nya adalah query construction dengan concatenation, bukan kurangnya validasi. Setelah diganti dengan placeholder dan binding (DB::select dengan ?, Query Builder, Eloquent, maupun whereRaw dengan binding), input yang sama diperlakukan sebagai literal dan mengembalikan 0 record, sementara input normal tetap mengembalikan 1 record.</p>
+<p>Temuan penting: (1) payload modul <span class="kodeterang">' OR 1=1 --</span> menghasilkan ERROR 1064, karena MySQL mewajibkan spasi setelah <span class="kodeterang">--</span> dan middleware TrimStrings Laravel membuang spasi di akhir input. Error tersebut sendiri sudah menunjukkan bahwa input ikut di-parse sebagai SQL. (2) Endpoint rentan meneruskan pesan error SQL ke klien, sehingga penyerang dapat mempelajari struktur query. (3) Akun p11_lab hanya SELECT pada satu tabel, sehingga dampak kerentanan terbatas (defense in depth).</p>
+<h2>3.2 Tim (polibatam_verify)</h2>
+<p>Inventarisasi 17 endpoint API v1 dan review seluruh pemakaian raw SQL tidak menemukan input request yang digabung ke SQL string. Nilai request masuk lewat binding, cast integer, atau allow-list. Satu-satunya identifier dinamis berasal dari dua nilai tetap di kode. Uji payload pada filter GET /verifikasi-berkas tidak memperluas hasil (0 record untuk input injection, 8 untuk input normal). Akun pv_app tidak memiliki DDL maupun GRANT OPTION, dan audit_logs hanya bisa di-SELECT/INSERT. Temuan rendah yang dicatat: tiga query pencarian belum meng-escape wildcard LIKE.</p>
+<p><b>Dampak terhadap proyek kecil dan besar:</b> Pada proyek kecil seperti lab ini, satu query concatenation cukup untuk membuka seluruh isi tabel, tetapi perbaikannya cepat dan mudah diverifikasi dengan before/after. Pada proyek besar seperti Polibatam Verify, risikonya tersebar di banyak endpoint dan file. Karena itu yang efektif adalah konvensi (selalu Query Builder/Eloquent/binding), pencarian pola raw SQL secara berkala, allow-list untuk identifier dinamis, dan akun database least privilege, sehingga satu kelalaian tidak langsung berdampak pada seluruh data. Status "Secure" hanya berlaku untuk test case yang diuji, sehingga review dan retest perlu diulang setiap kali query baru ditambahkan.</p>
+
+<br style="page-break-before: always">
+
+<!-- ================= LAMPIRAN ================= -->
+<h2>LAMPIRAN</h2>
+<h2>A. Script dan Kode Praktikum Individu</h2>
+<p><b>A.1 Persiapan kb_p5 (individu/00_siapkan_lab.sql)</b></p>
+<pre>-- Sesi root: mysql -uroot -p --protocol=MEMORY. Password ditulis sebagai &lt;disamarkan&gt;.
+USE kb_p5;
+CREATE TABLE IF NOT EXISTS lab_users (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(80) NOT NULL,
+  email VARCHAR(120) NOT NULL
+);
+INSERT INTO lab_users(name,email) VALUES
+('Andi Demo','andi@example.test'),
+('Budi Demo','budi@example.test'),
+('Citra Demo','citra@example.test');
+CREATE USER IF NOT EXISTS 'p11_lab'@'127.0.0.1' IDENTIFIED BY '&lt;disamarkan&gt;';
+GRANT SELECT ON kb_p5.lab_users TO 'p11_lab'@'127.0.0.1';
+SELECT * FROM lab_users;
+
+-- Langkah 10
+SHOW GRANTS FOR 'p11_lab'@'127.0.0.1';</pre>
+<p><b>A.2 Route lab (lab-laravel/routes/api.php)</b></p>
+<pre>// LAB ONLY - jangan dipasang di aplikasi produksi
+Route::get('/lab/vulnerable-search', [LabController::class, 'vulnerableSearch']);
+Route::get('/lab/safe-search', [LabController::class, 'safeSearch']);
+Route::get('/lab/builder-search', [LabController::class, 'builderSearch']);
+Route::get('/lab/eloquent-search', [LabController::class, 'eloquentSearch']);
+Route::get('/lab/whereraw-search', [LabController::class, 'whereRawSearch']);</pre>
+<p><b>A.3 Controller lab (lab-laravel/app/LabController.php, inti)</b></p>
+<pre>public function vulnerableSearch(Request $request)   // RENTAN
+{
+    $email = $request-&gt;query('email');
+    $sql = "SELECT id, name, email FROM lab_users WHERE email = '" . $email . "'";
+    return $this-&gt;jawab(fn () =&gt; DB::select($sql));
+}
+
+public function safeSearch(Request $request)         // binding
+{
+    $email = $request-&gt;query('email');
+    return $this-&gt;jawab(fn () =&gt; DB::select('SELECT id, name, email FROM lab_users WHERE email = ?', [$email]));
+}
+
+public function builderSearch(Request $request)      // Query Builder
+{
+    return $this-&gt;jawab(fn () =&gt; DB::table('lab_users')-&gt;select('id', 'name', 'email')
+        -&gt;where('email', $request-&gt;query('email'))-&gt;get());
+}
+
+public function eloquentSearch(Request $request)     // Eloquent
+{
+    return $this-&gt;jawab(fn () =&gt; LabUser::query()-&gt;where('email', $request-&gt;query('email'))
+        -&gt;get(['id', 'name', 'email']));
+}
+
+public function whereRawSearch(Request $request)     // raw expression + binding
+{
+    return $this-&gt;jawab(fn () =&gt; DB::table('lab_users')-&gt;whereRaw('email = ?', [$request-&gt;query('email')])
+        -&gt;get(['id', 'name', 'email']));
+}</pre>
+<p><b>A.4 Request uji (browser/Postman)</b></p>
+<pre>http://127.0.0.1:8111/api/lab/vulnerable-search?email=andi@example.test
+http://127.0.0.1:8111/api/lab/vulnerable-search?email=%27%20OR%201%3D1%20--
+http://127.0.0.1:8111/api/lab/vulnerable-search?email=%27%20OR%201%3D1%20--%20-
+http://127.0.0.1:8111/api/lab/safe-search?email=...      (input yang sama)
+http://127.0.0.1:8111/api/lab/builder-search?email=...
+http://127.0.0.1:8111/api/lab/eloquent-search?email=...
+http://127.0.0.1:8111/api/lab/whereraw-search?email=...</pre>
+
+<h2>B. Dokumentasi Tim Pengerjaan</h2>
+<table class="bukti"><tr><td><b>[Tempel screenshot]</b> Dokumentasi pengerjaan tim (screenshot meeting/foto kerja kelompok).</td></tr></table>
+
+</body>
+</html>

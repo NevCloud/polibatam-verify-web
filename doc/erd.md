@@ -14,47 +14,65 @@ Disusun berdasarkan *FR & BR* (FR-01 s.d. FR-66, BR-01 s.d. BR-69), *NFR*, *Doku
  
 ```mermaid
 erDiagram
-    USERS ||--o{ PENDAFTARANS : mengajukan
-    USERS ||--o| PESERTA_DIDIKS : menjadi
-    USERS ||--o{ AUDIT_LOGS : melakukan
- 
-    TRACKS ||--o{ PEMINATANS : memiliki
-    PEMINATANS ||--o{ TARIFS : bertarif
-    PEMINATANS ||--o{ PEMINATAN_PERIODES : ditawarkan
-    PERIODE_PENDAFTARANS ||--o{ PEMINATAN_PERIODES : membuka
-    PERIODE_PENDAFTARANS ||--o| ARSIP_PERIODES : diarsipkan
- 
-    PEMINATAN_PERIODES ||--o{ PENDAFTARANS : menampung
-    PENDAFTARANS ||--o{ DOKUMENS : memiliki
-    DOKUMENS ||--o{ DOKUMEN_VERSIS : berversi
-    DOKUMEN_VERSIS ||--o{ VERIFIKASI_DOKUMENS : diverifikasi
+    TRACKS ||--o{ PEMINATANS : "memiliki (track_id)"
+    PEMINATANS ||--o{ TARIFS : "bertarif (peminatan_id)"
+    USERS ||--o{ TARIFS : "membuat tarif (dibuat_oleh)"
+    PERIODE_PENDAFTARANS ||--o{ PEMINATAN_PERIODES : "membuka (periode_pendaftaran_id)"
+    PEMINATANS ||--o{ PEMINATAN_PERIODES : "ditawarkan (peminatan_id)"
+    USERS |o--o{ PEMINATAN_PERIODES : "membatalkan (dibatalkan_oleh)"
+    USERS |o--o{ PERIODE_AKADEMIKS : "menjalankan rollover (rollover_dijalankan_oleh)"
+    PERIODE_PENDAFTARANS ||--o| ARSIP_PERIODES : "diarsipkan (periode_pendaftaran_id)"
+    USERS ||--o{ PENDAFTARANS : "mengajukan (user_id)"
+    PEMINATAN_PERIODES ||--o{ PENDAFTARANS : "menampung (peminatan_periode_id)"
+    PENDAFTARANS ||--o{ DOKUMENS : "memiliki (pendaftaran_id)"
+    DOKUMEN_VERSIS |o--o{ DOKUMENS : "versi aktif (versi_aktif_id)"
+    DOKUMENS ||--o{ DOKUMEN_VERSIS : "berversi (dokumen_id)"
+    DOKUMEN_VERSIS ||--o{ VERIFIKASI_DOKUMENS : "diverifikasi (dokumen_versi_id)"
+    USERS ||--o{ VERIFIKASI_DOKUMENS : "memverifikasi berkas (diverifikasi_oleh)"
+    USERS ||--o{ PESERTA_DIDIKS : "menjadi (user_id)"
+    PENDAFTARANS ||--o| PESERTA_DIDIKS : "menghasilkan (pendaftaran_id)"
+    USERS ||--o{ TAGIHANS : "menerima tagihan (user_id)"
+    PENDAFTARANS ||--o{ TAGIHANS : "ditagih (pendaftaran_id)"
+    PESERTA_DIDIKS |o--o{ TAGIHANS : "ditagih (peserta_didik_id)"
+    PERIODE_AKADEMIKS |o--o{ TAGIHANS : "tagihan semester (periode_akademik_id)"
+    TARIFS ||--o{ TAGIHANS : "sumber snapshot (tarif_id)"
+    REKENING_INSTITUSIS |o--o{ TAGIHANS : "rekening tujuan (rekening_institusi_id)"
+    TAGIHANS ||--o{ BUKTI_PEMBAYARANS : "dibuktikan (tagihan_id)"
+    USERS |o--o{ BUKTI_PEMBAYARANS : "memverifikasi bayar (diverifikasi_oleh)"
+    PENDAFTARANS ||--o{ REFUNDS : "dikembalikan (pendaftaran_id)"
+    USERS ||--o{ REFUNDS : "menerima refund (user_id)"
+    USERS |o--o{ REFUNDS : "memproses refund (diproses_oleh)"
+    REFUNDS ||--o{ REFUND_ITEMS : "merinci (refund_id)"
+    TAGIHANS ||--o| REFUND_ITEMS : "direfund (tagihan_id)"
+    USERS |o--o{ REFUND_ITEMS : "mencocokkan (dicocokkan_oleh)"
+    USERS |o--o{ AUDIT_LOGS : "melakukan (user_id)"
+    USERS |o--o{ PENGATURANS : "mengubah (diubah_oleh)"
+    USERS ||--o{ KONTEN_CMS : "mengubah (diubah_oleh)"
+    USERS ||--o{ REKENING_INSTITUSIS : "membuat (dibuat_oleh)"
+    USERS |o--o{ REKENING_INSTITUSIS : "mengubah (diubah_oleh)"
     KRITERIA_CHECKLISTS }o--o{ VERIFIKASI_DOKUMENS : "dinilai (JSON)"
- 
-    PENDAFTARANS ||--o| PESERTA_DIDIKS : menghasilkan
-    PENDAFTARANS ||--o{ TAGIHANS : ditagih
-    PESERTA_DIDIKS ||--o{ TAGIHANS : ditagih
-    PERIODE_AKADEMIKS ||--o{ TAGIHANS : "tagihan semester"
-    TARIFS ||--o{ TAGIHANS : "sumber snapshot"
-    TAGIHANS ||--o{ BUKTI_PEMBAYARANS : dibuktikan
- 
-    PENDAFTARANS ||--o{ REFUNDS : dikembalikan
-    REFUNDS ||--o{ REFUND_ITEMS : merinci
-    TAGIHANS ||--o{ REFUND_ITEMS : direfund
- 
     USERS {
         bigint id PK
+        varchar name
         varchar email UK
-        varchar password
         timestamp email_verified_at
+        varchar password
         boolean is_active
         text two_factor_secret
+        text two_factor_recovery_codes
+        timestamp two_factor_confirmed_at
         timestamp privacy_consented_at
+        varchar remember_token
+        timestamp created_at
+        timestamp updated_at
     }
     TRACKS {
         bigint id PK
         varchar kode UK
         varchar nama
         boolean is_active
+        timestamp created_at
+        timestamp updated_at
     }
     PEMINATANS {
         bigint id PK
@@ -63,15 +81,29 @@ erDiagram
         varchar nama
         tinyint durasi_semester
         boolean is_active
+        timestamp created_at
+        timestamp updated_at
     }
     TARIFS {
         bigint id PK
         bigint peminatan_id FK
         varchar jenis
         tinyint semester_ke
+        tinyint semester_kunci
         bigint nominal
         date tanggal_efektif
         bigint dibuat_oleh FK
+        timestamp created_at
+        timestamp updated_at
+    }
+    KRITERIA_CHECKLISTS {
+        bigint id PK
+        varchar jenis_dokumen
+        varchar teks
+        tinyint urutan
+        boolean is_active
+        timestamp created_at
+        timestamp updated_at
     }
     PERIODE_PENDAFTARANS {
         bigint id PK
@@ -79,16 +111,9 @@ erDiagram
         timestamp tanggal_mulai
         timestamp tanggal_selesai
         varchar status
-    }
-    ARSIP_PERIODES {
-        bigint id PK
-        bigint periode_pendaftaran_id FK,UK
-        varchar status
-        varchar path
-        int jumlah_baris
-        bigint ukuran_byte
-        char sha256
-        timestamp dibuat_pada
+        timestamp ditutup_pada
+        timestamp created_at
+        timestamp updated_at
     }
     PEMINATAN_PERIODES {
         bigint id PK
@@ -97,6 +122,39 @@ erDiagram
         int kuota_min
         varchar status
         varchar dasar_pembatalan
+        text alasan_pembatalan
+        bigint dibatalkan_oleh FK
+        timestamp dibatalkan_pada
+        timestamp created_at
+        timestamp updated_at
+    }
+    PERIODE_AKADEMIKS {
+        bigint id PK
+        varchar nama
+        date tanggal_mulai
+        date tanggal_selesai
+        timestamp rollover_dijalankan_pada
+        bigint rollover_dijalankan_oleh FK
+        timestamp created_at
+        timestamp updated_at
+    }
+    ARSIP_PERIODES {
+        bigint id PK
+        bigint periode_pendaftaran_id FK,UK
+        varchar status
+        varchar path
+        varchar nama_file
+        varchar format
+        int jumlah_baris
+        json ringkasan
+        bigint ukuran_byte
+        char sha256
+        tinyint percobaan
+        varchar galat_terakhir
+        timestamp dibuat_pada
+        timestamp diperiksa_pada
+        timestamp created_at
+        timestamp updated_at
     }
     PENDAFTARANS {
         bigint id PK
@@ -104,23 +162,44 @@ erDiagram
         bigint user_id FK
         bigint peminatan_periode_id FK
         varchar status
+        varchar nama_lengkap
+        text nik_terenkripsi
+        char nik_hash
+        varchar tempat_lahir
+        date tanggal_lahir
+        varchar jenis_kelamin
+        varchar no_hp
+        text alamat
+        varchar asal_sekolah
+        year tahun_lulus
         timestamp waktu_pengajuan
         timestamp waktu_masuk_kuota
         tinyint durasi_semester_snapshot
+        varchar alasan_batal
+        timestamp created_at
+        timestamp updated_at
     }
     DOKUMENS {
         bigint id PK
         bigint pendaftaran_id FK
         varchar jenis
+        boolean wajib
         varchar status
         bigint versi_aktif_id FK
+        timestamp created_at
+        timestamp updated_at
     }
     DOKUMEN_VERSIS {
         bigint id PK
         bigint dokumen_id FK
         varchar path
-        char sha256
+        varchar nama_asli
+        varchar mime
         int ukuran
+        char sha256
+        timestamp diunggah_pada
+        timestamp created_at
+        timestamp updated_at
     }
     VERIFIKASI_DOKUMENS {
         bigint id PK
@@ -129,28 +208,21 @@ erDiagram
         json hasil_checklist
         text alasan
         bigint diverifikasi_oleh FK
-    }
-    KRITERIA_CHECKLISTS {
-        bigint id PK
-        varchar jenis_dokumen
-        varchar teks
-        tinyint urutan
+        varchar kanal
+        timestamp created_at
+        timestamp updated_at
     }
     PESERTA_DIDIKS {
         bigint id PK
         bigint user_id FK
-        bigint pendaftaran_id FK
+        bigint pendaftaran_id FK,UK
         varchar npd UK
         tinyint semester_berjalan
         tinyint durasi_semester
         varchar status
-    }
-    PERIODE_AKADEMIKS {
-        bigint id PK
-        varchar nama
-        date tanggal_mulai
-        date tanggal_selesai
-        timestamp rollover_dijalankan_pada
+        timestamp npd_terbit_pada
+        timestamp created_at
+        timestamp updated_at
     }
     TAGIHANS {
         bigint id PK
@@ -160,78 +232,181 @@ erDiagram
         bigint peserta_didik_id FK
         bigint periode_akademik_id FK
         bigint tarif_id FK
+        bigint rekening_institusi_id FK
+        varchar rekening_bank
+        varchar rekening_nomor
+        varchar rekening_atas_nama
         varchar jenis
         tinyint semester_ke
         bigint nominal_dasar
         smallint kode_unik
         bigint nominal_total
         date jatuh_tempo
+        boolean jatuh_tempo_manual
         varchar status
+        timestamp lunas_pada
+        varchar kunci_kode_unik UK
+        timestamp created_at
+        timestamp updated_at
     }
     BUKTI_PEMBAYARANS {
         bigint id PK
         bigint tagihan_id FK
         varchar path
+        varchar mime
+        int ukuran
         char sha256 UK
+        timestamp diunggah_pada
+        date tanggal_transfer
+        bigint nominal_transfer
+        varchar bank_pengirim
+        varchar nama_pengirim
         varchar keputusan
+        text alasan
         bigint diverifikasi_oleh FK
+        timestamp diverifikasi_pada
+        varchar kanal
+        timestamp created_at
+        timestamp updated_at
     }
     REFUNDS {
         bigint id PK
         bigint pendaftaran_id FK
+        bigint user_id FK
         varchar sebab
         bigint nominal
+        varchar nama_bank
         text no_rekening_terenkripsi
+        varchar nama_pemilik_rekening
         varchar status
+        text alasan_ditolak
+        varchar bukti_transfer_path
+        bigint diproses_oleh FK
+        timestamp selesai_pada
+        timestamp created_at
+        timestamp updated_at
     }
     REFUND_ITEMS {
         bigint id PK
         bigint refund_id FK
-        bigint tagihan_id FK
+        bigint tagihan_id FK,UK
         bigint nominal_dasar
         boolean disertakan
+        varchar alasan_dikecualikan
+        bigint dicocokkan_oleh FK
+        timestamp created_at
+        timestamp updated_at
     }
     AUDIT_LOGS {
         bigint id PK
         bigint user_id FK
+        varchar role
         varchar aksi
         varchar hasil
         varchar entitas_type
         bigint entitas_id
         json nilai_sebelum
         json nilai_sesudah
+        text alasan
+        varchar ip_address
+        varchar user_agent
+        varchar kanal
         char prev_hash
-        char hash
+        char hash UK
+        timestamp created_at
+    }
+    PENGATURANS {
+        bigint id PK
+        varchar kunci UK
+        json nilai
+        varchar keterangan
+        bigint diubah_oleh FK
+        timestamp created_at
+        timestamp updated_at
+    }
+    KONTEN_CMS {
+        bigint id PK
+        varchar bagian
+        varchar judul
+        longtext isi
+        varchar status
+        timestamp diterbitkan_pada
+        bigint diubah_oleh FK
+        timestamp created_at
+        timestamp updated_at
+    }
+    REKENING_INSTITUSIS {
+        bigint id PK
+        varchar jenis_tagihan
+        varchar nama_bank
+        varchar nomor_rekening
+        varchar atas_nama
+        varchar status
+        varchar kunci_aktif UK
+        bigint dibuat_oleh FK
+        bigint diubah_oleh FK
+        timestamp created_at
+        timestamp updated_at
     }
 ```
  
-Tabel pendukung yang tidak digambar agar diagram tetap terbaca: `pengaturans`, `konten_cms`, serta tabel bawaan *package* (§4).
+Diagram dibangkitkan dari paket SQL (`01`, `01b`, `01c`, `01d`, sama dengan migration): 22 tabel domain, 253 kolom, dan 36 FK, ditambah satu relasi logis tanpa FK (`hasil_checklist` JSON). Tabel bawaan framework dan *package* tidak digambar (§4). Versi draw.io: `doc/diagram/polibatam-verify.drawio` halaman 17 (crow's foot) dan 17a (Chen), dengan tata letak yang sama.
  
 ---
  
 ## 2. Ringkasan Relasi
- 
-| Relasi | Kardinalitas | Keterangan | Ref |
-|---|---|---|---|
-| `tracks` → `peminatans` | 1 : N | Satu track punya banyak peminatan | FR-45, FR-46 |
-| `peminatans` → `tarifs` | 1 : N | Tarif formulir dan tarif semester 1..D, berversi | BR-25, BR-26 |
-| `periode_pendaftarans` ↔ `peminatans` | N : M via `peminatan_periodes` | Peminatan yang dibuka pada satu periode beserta kuota dan status pembatalannya | BR-15, BR-24 |
-| `periode_pendaftarans` → `arsip_periodes` | 1 : 0..1 | Satu arsip beku per periode, dibuat saat periode ditutup | BR-69 |
-| `peminatan_periodes` → `pendaftarans` | 1 : N | Pendaftar per peminatan per periode | BR-16 |
-| `users` → `pendaftarans` | 1 : N | Satu akun bisa mendaftar lagi di periode berbeda | BR-08 |
-| `pendaftarans` → `dokumens` | 1 : N | Satu baris per jenis dokumen (slot) | BR-11 |
-| `dokumens` → `dokumen_versis` | 1 : N | Riwayat setiap unggahan | FR-17 |
-| `dokumen_versis` → `verifikasi_dokumens` | 1 : N | Riwayat keputusan Valid/Ditolak | FR-20, BR-13 |
-| `pendaftarans` → `peserta_didiks` | 1 : 0..1 | Peserta Didik terbentuk saat NPD terbit | BR-41 |
-| `pendaftarans` → `tagihans` | 1 : N | Tagihan formulir dan semester terkait pendaftaran; Draf belum memiliki tagihan | BR-32, BR-65 |
-| `peserta_didiks` → `tagihans` | 1 : N | Maksimal satu tagihan per semester | BR-33 |
-| `tagihans` → `bukti_pembayarans` | 1 : N | Riwayat unggahan bukti, termasuk yang ditolak | FR-29, FR-32 |
-| `pendaftarans` → `refunds` | 1 : N | Jumlah refund mengikuti banyaknya biaya yang tidak terpakai atau perlu dikembalikan sesuai persyaratan (K-31) | BR-47 |
-| `refunds` → `refund_items` → `tagihans` | 1 : N : 1 | Rincian tagihan yang dikembalikan atau dikecualikan | BR-48, BR-49 |
-| `users` → `audit_logs` | 1 : N | Pelaku aktivitas krusial | BR-58 |
- 
+
+Seluruh 36 FK pada paket SQL final (`01`, `01b`, `01c`, `01d`), ditambah satu relasi logis tanpa FK. Kardinalitas ditulis induk : anak. `0..1 : N` berarti kolom FK boleh `NULL`; `1 : 0..1` berarti kolom FK `UNIQUE`.
+
+### 2.1 Relasi domain
+
+| # | Relasi | Kolom FK | Kardinalitas | Keterangan | Ref |
+|---|---|---|---|---|---|
+| 1 | `tracks` → `peminatans` | `track_id` | 1 : N | Satu track punya banyak peminatan | FR-45, FR-46 |
+| 2 | `peminatans` → `tarifs` | `peminatan_id` | 1 : N | Tarif formulir dan tarif semester 1..D, berversi | BR-25, BR-26 |
+| 3 | `periode_pendaftarans` → `peminatan_periodes` | `periode_pendaftaran_id` | 1 : N | Bersama #4 membentuk N : M periode ↔ peminatan (UNIQUE gabungan), beserta kuota minimum dan status pembatalannya | BR-15, BR-24 |
+| 4 | `peminatans` → `peminatan_periodes` | `peminatan_id` | 1 : N | Lihat #3 | BR-15 |
+| 5 | `periode_pendaftarans` → `arsip_periodes` | `periode_pendaftaran_id` | 1 : 0..1 | Satu arsip beku per periode, dibuat saat periode ditutup | BR-69 |
+| 6 | `peminatan_periodes` → `pendaftarans` | `peminatan_periode_id` | 1 : N | Pendaftar per peminatan per periode | BR-16 |
+| 7 | `users` → `pendaftarans` | `user_id` | 1 : N | Satu akun bisa mendaftar lagi di periode berbeda | BR-08 |
+| 8 | `pendaftarans` → `dokumens` | `pendaftaran_id` | 1 : N | Satu baris per jenis dokumen (UNIQUE `pendaftaran_id`, `jenis`) | BR-11 |
+| 9 | `dokumens` → `dokumen_versis` | `dokumen_id` | 1 : N | Riwayat setiap unggahan | FR-17 |
+| 10 | `dokumen_versis` → `dokumens` | `versi_aktif_id` | 0..1 : N | Penunjuk versi aktif; `NULL` sebelum unggahan pertama | FR-17 |
+| 11 | `dokumen_versis` → `verifikasi_dokumens` | `dokumen_versi_id` | 1 : N | Riwayat keputusan Valid/Ditolak | FR-20, BR-13 |
+| 12 | `users` → `peserta_didiks` | `user_id` | 1 : N | Akun pemilik status Peserta Didik (tidak UNIQUE: satu akun bisa menjadi peserta lagi lewat pendaftaran lain) | BR-41 |
+| 13 | `pendaftarans` → `peserta_didiks` | `pendaftaran_id` | 1 : 0..1 | Peserta Didik terbentuk saat NPD terbit | BR-41 |
+| 14 | `users` → `tagihans` | `user_id` | 1 : N | Pemilik tagihan | BR-32 |
+| 15 | `pendaftarans` → `tagihans` | `pendaftaran_id` | 1 : N | Tagihan formulir dan semester terkait pendaftaran; Draf belum memiliki tagihan | BR-32, BR-65 |
+| 16 | `peserta_didiks` → `tagihans` | `peserta_didik_id` | 0..1 : N | `NULL` untuk tagihan formulir; maksimal satu tagihan per semester (UNIQUE `peserta_didik_id`, `semester_ke`) | BR-33 |
+| 17 | `periode_akademiks` → `tagihans` | `periode_akademik_id` | 0..1 : N | Semester akademik tagihan semester; `NULL` untuk tagihan formulir | BR-33 |
+| 18 | `tarifs` → `tagihans` | `tarif_id` | 1 : N | Versi tarif yang dipakai saat tagihan terbit | BR-26, BR-27 |
+| 19 | `rekening_institusis` → `tagihans` | `rekening_institusi_id` | 0..1 : N | Rekening tujuan saat terbit, disertai *snapshot* bank/nomor/atas nama | BR-71 |
+| 20 | `tagihans` → `bukti_pembayarans` | `tagihan_id` | 1 : N | Riwayat unggahan bukti, termasuk yang ditolak | FR-29, FR-32 |
+| 21 | `pendaftarans` → `refunds` | `pendaftaran_id` | 1 : N | Jumlah refund mengikuti banyaknya biaya yang tidak terpakai atau perlu dikembalikan (K-31) | BR-47 |
+| 22 | `users` → `refunds` | `user_id` | 1 : N | Pemilik refund | BR-47 |
+| 23 | `refunds` → `refund_items` | `refund_id` | 1 : N | Rincian tagihan yang dikembalikan atau dikecualikan | BR-48 |
+| 24 | `tagihans` → `refund_items` | `tagihan_id` | 1 : 0..1 | Satu tagihan paling banyak masuk satu rincian refund | BR-49 |
+| — | `kriteria_checklists` ↔ `verifikasi_dokumens` | *(tanpa FK)* | M : N | Relasi logis lewat JSON `hasil_checklist` (`[{kriteria_id, terpenuhi}]`) | FR-20 |
+
+### 2.2 Relasi pelaku (`users` sebagai admin/pengubah)
+
+| # | Relasi | Kolom FK | Kardinalitas | Keterangan |
+|---|---|---|---|---|
+| 25 | `users` → `tarifs` | `dibuat_oleh` | 1 : N | Pembuat versi tarif |
+| 26 | `users` → `peminatan_periodes` | `dibatalkan_oleh` | 0..1 : N | Super Admin yang membatalkan peminatan (K-42) |
+| 27 | `users` → `periode_akademiks` | `rollover_dijalankan_oleh` | 0..1 : N | Pelaksana rollover |
+| 28 | `users` → `verifikasi_dokumens` | `diverifikasi_oleh` | 1 : N | Admin SILAU / Super Admin |
+| 29 | `users` → `bukti_pembayarans` | `diverifikasi_oleh` | 0..1 : N | Admin Keuangan / Super Admin; `NULL` selama menunggu |
+| 30 | `users` → `refunds` | `diproses_oleh` | 0..1 : N | Pemroses refund |
+| 31 | `users` → `refund_items` | `dicocokkan_oleh` | 0..1 : N | Pencocok rincian refund |
+| 32 | `users` → `audit_logs` | `user_id` | 0..1 : N | Pelaku aktivitas krusial; `NULL` = aksi sistem (BR-58) |
+| 33 | `users` → `pengaturans` | `diubah_oleh` | 0..1 : N | Pengubah terakhir pengaturan |
+| 34 | `users` → `konten_cms` | `diubah_oleh` | 1 : N | Pengubah terakhir konten |
+| 35 | `users` → `rekening_institusis` | `dibuat_oleh` | 1 : N | Pembuat rekening |
+| 36 | `users` → `rekening_institusis` | `diubah_oleh` | 0..1 : N | Pengubah terakhir rekening |
+
 ---
- 
+
 ## 3. Kamus Data
  
 ### 3.1 `users`
@@ -239,8 +414,8 @@ Tabel pendukung yang tidak digambar agar diagram tetap terbaca: `pengaturans`, `
 |---|---|---|---|
 | `name` | VARCHAR(150) | Tidak | Nama pengguna |
 | `email` | VARCHAR(191) | Tidak | **UNIQUE** (BR-01) |
-| `password` | VARCHAR(255) | Tidak | *Hash* Argon2id/bcrypt (NFR-02) |
 | `email_verified_at` | TIMESTAMP | Ya | Verifikasi email (BR-02) |
+| `password` | VARCHAR(255) | Tidak | *Hash* Argon2id/bcrypt (NFR-02) |
 | `is_active` | BOOLEAN | Tidak | Default `true`; `false` = akun dinonaktifkan (FR-06) |
 | `two_factor_secret` | TEXT | Ya | Rahasia TOTP terenkripsi (Fortify, NFR-09). Wajib terisi untuk akun admin (K-33); kosong untuk peserta. |
 | `two_factor_recovery_codes` | TEXT | Ya | Kode cadangan terenkripsi |
@@ -272,10 +447,10 @@ Tabel pendukung yang tidak digambar agar diagram tetap terbaca: `pengaturans`, `
 | `peminatan_id` | BIGINT FK → `peminatans` | Tidak | — |
 | `jenis` | VARCHAR(20) | Tidak | `formulir` / `semester` (BR-25) |
 | `semester_ke` | TINYINT UNSIGNED | Ya | `NULL` untuk jenis `formulir`; 1..D untuk `semester` |
+| `semester_kunci` | TINYINT UNSIGNED | Ya | *Generated column* `IFNULL(semester_ke, 0)` STORED, hanya untuk indeks UNIQUE (implementasi P-04). Dideklarasikan tanpa `NOT NULL`, tetapi nilainya selalu terisi (0 untuk `formulir`). |
 | `nominal` | BIGINT UNSIGNED | Tidak | > 0 |
 | `tanggal_efektif` | DATE | Tidak | BR-26, BR-27 |
 | `dibuat_oleh` | BIGINT FK → `users` | Tidak | Riwayat pengubah |
-| `semester_kunci` | TINYINT UNSIGNED | Tidak | *Generated column* `IFNULL(semester_ke, 0)`, hanya untuk indeks UNIQUE (implementasi P-04) |
  
 **Indeks:** UNIQUE (`peminatan_id`, `jenis`, `semester_kunci`, `tanggal_efektif`) — memakai `semester_kunci` agar dua tarif formulir (`semester_ke` NULL) pada tanggal yang sama tetap ditolak. Baris tarif tidak pernah di-*update*; perubahan = baris baru (BR-26).
  
@@ -314,7 +489,8 @@ Peminatan yang dibuka pada satu periode pendaftaran, sekaligus tempat kuota dan 
 | `nama_lengkap` | VARCHAR(150) | Ya | Data formulir (K-31) |
 | `nik_terenkripsi` | TEXT | Ya | NIK terenkripsi AES-256 (K-31); tampil tersamar (NFR-12) |
 | `nik_hash` | CHAR(64) | Ya | HMAC-SHA256 NIK dengan kunci terpisah `NIK_HMAC_KEY` (bukan `APP_KEY`, K-36) untuk pencarian/pengecekan duplikat tanpa mendekripsi. Kunci dipisah agar rotasi `APP_KEY` tidak mengubah nilai `nik_hash`. |
-| `tempat_lahir`, `tanggal_lahir` | VARCHAR / DATE | Ya | — |
+| `tempat_lahir` | VARCHAR(100) | Ya | — |
+| `tanggal_lahir` | DATE | Ya | — |
 | `jenis_kelamin` | VARCHAR(10) | Ya | — |
 | `no_hp` | VARCHAR(20) | Ya | — |
 | `alamat` | TEXT | Ya | — |
@@ -399,7 +575,9 @@ Peminatan yang dibuka pada satu periode pendaftaran, sekaligus tempat kuota dan 
 | `periode_akademik_id` | BIGINT FK | Ya | Diisi untuk tagihan semester |
 | `tarif_id` | BIGINT FK → `tarifs` | Tidak | Versi tarif yang dipakai |
 | `rekening_institusi_id` | BIGINT FK → `rekening_institusis` | Ya | Rekening tujuan saat terbit (BR-71, `01d`) |
-| `rekening_bank`, `rekening_nomor`, `rekening_atas_nama` | VARCHAR | Ya | *Snapshot* rekening tujuan saat terbit; penggantian rekening tidak mengubah tagihan lama (BR-71) |
+| `rekening_bank` | VARCHAR(100) | Ya | *Snapshot* rekening tujuan saat terbit; penggantian rekening tidak mengubah tagihan lama (BR-71) |
+| `rekening_nomor` | VARCHAR(30) | Ya | *Snapshot* (BR-71) |
+| `rekening_atas_nama` | VARCHAR(150) | Ya | *Snapshot* (BR-71) |
 | `jenis` | VARCHAR(20) | Tidak | `formulir` / `semester` |
 | `semester_ke` | TINYINT UNSIGNED | Ya | — |
 | `nominal_dasar` | BIGINT UNSIGNED | Tidak | *Snapshot* tarif (BR-28) |
@@ -422,12 +600,14 @@ Kolom `updated_at` bertipe `TIMESTAMP(6)` dan dipakai sebagai nilai `versi` untu
 |---|---|---|---|
 | `tagihan_id` | BIGINT FK | Tidak | — |
 | `path` | VARCHAR(255) | Tidak | *Disk private* |
-| `mime`, `ukuran` | VARCHAR / INT | Tidak | — |
+| `mime` | VARCHAR(50) | Tidak | — |
+| `ukuran` | INT UNSIGNED | Tidak | Byte |
 | `sha256` | CHAR(64) | Tidak | **UNIQUE** — menolak bukti identik (BR-37) |
 | `diunggah_pada` | TIMESTAMP | Tidak | — |
 | `tanggal_transfer` | DATE | Ya | Data pengiriman wajib di formulir, tidak boleh melebihi hari ini (BR-72, `01d`) |
 | `nominal_transfer` | BIGINT UNSIGNED | Ya | Rupiah; selisih dari tagihan hanya peringatan (BR-72) |
-| `bank_pengirim`, `nama_pengirim` | VARCHAR | Ya | BR-72 |
+| `bank_pengirim` | VARCHAR(100) | Ya | BR-72 |
+| `nama_pengirim` | VARCHAR(150) | Ya | BR-72 |
 | `keputusan` | VARCHAR(20) | Tidak | `menunggu` / `diterima` / `ditolak` |
 | `alasan` | TEXT | Ya | Wajib jika `ditolak` (BR-38) |
 | `diverifikasi_oleh` | BIGINT FK → `users` | Ya | Admin Keuangan / Super Admin |
@@ -469,11 +649,16 @@ Kolom `updated_at` bertipe `TIMESTAMP(6)` dan dipakai sebagai nilai `versi` untu
 | `role` | VARCHAR(30) | Ya | *Role* saat aksi dilakukan |
 | `aksi` | VARCHAR(60) | Tidak | Mis. `verifikasi_dokumen`, `ubah_tarif`, `rollover`, `login_gagal`, `totp_gagal`, `akses_ditolak`, `konflik_verifikasi`, `ekspor_data_pendaftaran` (BR-67), `batal_draf_periode_ditutup` (BR-65), `buat_arsip_periode`, `unduh_arsip_periode`, `arsip_checksum_tidak_cocok` (BR-69) |
 | `hasil` | VARCHAR(10) | Tidak | `berhasil` / `gagal` / `ditolak`; default `berhasil` (K-36) |
-| `entitas_type`, `entitas_id` | VARCHAR / BIGINT | Tidak | Data yang diubah. Untuk ekspor: `entitas_type = 'ekspor'`, `nilai_sesudah` berisi filter, jumlah baris, dan format. Untuk arsip: `entitas_type = 'arsip_periode'`. |
-| `nilai_sebelum`, `nilai_sesudah` | JSON | Ya | — |
+| `entitas_type` | VARCHAR(60) | Tidak | Data yang diubah. Untuk ekspor: `entitas_type = 'ekspor'`, `nilai_sesudah` berisi filter, jumlah baris, dan format. Untuk arsip: `entitas_type = 'arsip_periode'`. |
+| `entitas_id` | BIGINT UNSIGNED | Ya | ID data yang diubah; `NULL` bila aksi tidak menyangkut satu baris (mis. login gagal) |
+| `nilai_sebelum` | JSON | Ya | — |
+| `nilai_sesudah` | JSON | Ya | — |
 | `alasan` | TEXT | Ya | — |
-| `ip_address`, `user_agent`, `kanal` | VARCHAR | Ya | `web` / `mobile` / `sistem` |
-| `prev_hash`, `hash` | CHAR(64) | Tidak | *Hash chain* (NFR-31) |
+| `ip_address` | VARCHAR(45) | Ya | IPv4/IPv6 |
+| `user_agent` | VARCHAR(255) | Ya | — |
+| `kanal` | VARCHAR(10) | Ya | `web` / `mobile` / `sistem` |
+| `prev_hash` | CHAR(64) | Tidak | *Hash chain* (NFR-31) |
+| `hash` | CHAR(64) | Tidak | *Hash chain* (NFR-31) |
 | `created_at` | TIMESTAMP | Tidak | Tidak ada `updated_at` |
  
 **Indeks:** (`aksi`, `hasil`, `created_at`) untuk penelusuran aksi gagal/ditolak.

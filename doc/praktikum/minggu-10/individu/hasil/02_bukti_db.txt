@@ -1,0 +1,361 @@
+--------------
+-- M10 evidence basis data (sesi root:  mysql -uroot -p --protocol=MEMORY)
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+USE kb_p5
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+-- A1-1 akun yang dipakai aplikasi latihan: teridentifikasi, berpassword, bukan anonymous
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SELECT user, host, plugin, authentication_string = '' AS tanpa_password, account_locked
+FROM mysql.user WHERE user IN ('p9_app', 'fahad_user', 'p5_viewer', '') ORDER BY user
+--------------
+
++------------+-----------+-----------------------+----------------+----------------+
+| user       | host      | plugin                | tanpa_password | account_locked |
++------------+-----------+-----------------------+----------------+----------------+
+| fahad_user | 127.0.0.1 | caching_sha2_password |              0 | N              |
+| p5_viewer  | localhost | caching_sha2_password |              0 | N              |
+| p9_app     | 127.0.0.1 | caching_sha2_password |              0 | N              |
++------------+-----------+-----------------------+----------------+----------------+
+3 rows in set
+
+--------------
+-- A1-2 audit login dari aplikasi latihan
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SELECT audit_id, actor_id, actor_type, event_type, result, status_code, details->>'$.identifier' AS identifier, created_at
+FROM audit_logs WHERE event_type IN ('LOGIN_SUCCESS', 'LOGIN_FAILED') AND route = '/login' ORDER BY audit_id
+--------------
+
++----------+----------+-----------------------+---------------+---------+-------------+------------------+---------------------+
+| audit_id | actor_id | actor_type            | event_type    | result  | status_code | identifier       | created_at          |
++----------+----------+-----------------------+---------------+---------+-------------+------------------+---------------------+
+|       11 | 1        | user                  | LOGIN_SUCCESS | SUCCESS |         200 | NULL             | 2026-12-10 11:37:05 |
+|       12 | NULL     | unknown_or_unverified | LOGIN_FAILED  | FAILURE |         401 | us*************  | 2026-12-10 11:37:06 |
+|       13 | 2        | user                  | LOGIN_SUCCESS | SUCCESS |         200 | NULL             | 2026-12-10 11:37:07 |
+|       16 | NULL     | unknown_or_unverified | LOGIN_FAILED  | FAILURE |         401 | ad************** | 2026-12-10 11:37:08 |
+|       17 | NULL     | unknown_or_unverified | LOGIN_FAILED  | FAILURE |         401 | ad************** | 2026-12-10 11:37:09 |
+|       18 | NULL     | unknown_or_unverified | LOGIN_FAILED  | FAILURE |         401 | ad************** | 2026-12-10 11:37:10 |
+|       19 | NULL     | unknown_or_unverified | LOGIN_FAILED  | FAILURE |         401 | ad************** | 2026-12-10 11:37:11 |
+|       20 | NULL     | unknown_or_unverified | LOGIN_FAILED  | FAILURE |         401 | ad************** | 2026-12-10 11:37:12 |
+|       21 | 1        | user                  | LOGIN_SUCCESS | SUCCESS |         200 | NULL             | 2026-12-10 11:37:12 |
++----------+----------+-----------------------+---------------+---------+-------------+------------------+---------------------+
+9 rows in set
+
+--------------
+-- A2 role user sebelum/sesudah percobaan forbidden + audit DENIED
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SELECT id, username, role FROM p9_users ORDER BY id
+--------------
+
++----+------------------+-------------------+
+| id | username         | role              |
++----+------------------+-------------------+
+|  1 | admin_4342501012 | admin             |
+|  2 | user_4342501012  | role_b_4342501012 |
++----+------------------+-------------------+
+2 rows in set
+
+--------------
+SELECT audit_id, actor_id, event_type, action, object_id, result, status_code, route, created_at
+FROM audit_logs WHERE result = 'DENIED' AND route IS NOT NULL AND route LIKE '/%' ORDER BY audit_id
+--------------
+
++----------+----------+---------------------+-------------+-----------+--------+-------------+-------------+---------------------+
+| audit_id | actor_id | event_type          | action      | object_id | result | status_code | route       | created_at          |
++----------+----------+---------------------+-------------+-----------+--------+-------------+-------------+---------------------+
+|       14 | 2        | UNAUTHORIZED_ACTION | ASSIGN_ROLE | 2         | DENIED |         403 | /role       | 2026-12-10 11:37:07 |
+|       15 | 2        | UNAUTHORIZED_ACTION | DELETE_USER | 1         | DENIED |         403 | /hapus-user | 2026-12-10 11:37:08 |
++----------+----------+---------------------+-------------+-----------+--------+-------------+-------------+---------------------+
+2 rows in set
+
+--------------
+-- A3 privilege akun latihan
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SHOW GRANTS FOR 'p9_app'@'127.0.0.1'
+--------------
+
++-------------------------------------------------------------------------------------+
+| Grants for p9_app@127.0.0.1                                                         |
++-------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `p9_app`@`127.0.0.1`                                          |
+| GRANT SELECT, INSERT ON `kb_p5`.`audit_logs` TO `p9_app`@`127.0.0.1`                |
+| GRANT SELECT, INSERT, UPDATE (`role`) ON `kb_p5`.`p9_users` TO `p9_app`@`127.0.0.1` |
++-------------------------------------------------------------------------------------+
+3 rows in set
+
+--------------
+SHOW GRANTS FOR 'fahad_user'@'127.0.0.1' USING 'fahad_role_editor'
+--------------
+
++----------------------------------------------------------------------------------------------+
+| Grants for fahad_user@127.0.0.1                                                              |
++----------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `fahad_user`@`127.0.0.1`                                               |
+| GRANT SELECT, INSERT, UPDATE ON `kb_p5`.`tbl_latihan_4342501012` TO `fahad_user`@`127.0.0.1` |
+| GRANT `fahad_role_editor`@`%` TO `fahad_user`@`127.0.0.1`                                    |
++----------------------------------------------------------------------------------------------+
+3 rows in set
+
+--------------
+SHOW GRANTS FOR 'p5_viewer'@'localhost'
+--------------
+
++-------------------------------------------------------------------------+
+| Grants for p5_viewer@localhost                                          |
++-------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `p5_viewer`@`localhost`                           |
+| GRANT SELECT ON `kb_p5`.`v_account_summary` TO `p5_viewer`@`localhost`  |
+| GRANT SELECT ON `kb_p5`.`v_customer_contact` TO `p5_viewer`@`localhost` |
+| GRANT SELECT ON `kb_p5`.`v_customer_public` TO `p5_viewer`@`localhost`  |
++-------------------------------------------------------------------------+
+4 rows in set
+
+--------------
+-- A5 field sensitif (metadata, TANPA isi)
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SELECT column_name, data_type, character_maximum_length
+FROM information_schema.columns WHERE table_schema = 'kb_p5' AND table_name = 'customers' ORDER BY ordinal_position
+--------------
+
++---------------------------+-----------+--------------------------+
+| COLUMN_NAME               | DATA_TYPE | CHARACTER_MAXIMUM_LENGTH |
++---------------------------+-----------+--------------------------+
+| customer_id               | int       |                     NULL |
+| name                      | varchar   |                      100 |
+| email                     | varchar   |                      150 |
+| phone                     | varchar   |                       30 |
+| identity_no               | varchar   |                       50 |
+| password_demo             | varchar   |                      255 |
+| password_hash_demo        | char      |                       64 |
+| password_salt_demo        | varchar   |                       64 |
+| password_salted_hash_demo | char      |                       64 |
+| identity_cipher           | varbinary |                      255 |
+| credit_card_cipher        | varbinary |                      255 |
++---------------------------+-----------+--------------------------+
+11 rows in set
+
+--------------
+SELECT COUNT(*) AS baris, SUM(password_demo IS NOT NULL) AS password_plaintext_terisi,
+       SUM(identity_no IS NOT NULL) AS identity_plaintext_terisi, SUM(identity_cipher IS NOT NULL) AS identity_cipher_terisi
+FROM customers
+--------------
+
++-------+---------------------------+---------------------------+------------------------+
+| baris | password_plaintext_terisi | identity_plaintext_terisi | identity_cipher_terisi |
++-------+---------------------------+---------------------------+------------------------+
+|     2 |                         2 |                         2 |                      2 |
++-------+---------------------------+---------------------------+------------------------+
+1 row in set
+
+--------------
+SELECT grantee, table_name, privilege_type FROM information_schema.table_privileges
+WHERE table_schema = 'kb_p5' AND table_name IN ('customers', 'audit_logs') ORDER BY table_name
+--------------
+
++----------------------+------------+----------------+
+| grantee              | table_name | privilege_type |
++----------------------+------------+----------------+
+| 'p9_app'@'127.0.0.1' | audit_logs | SELECT         |
+| 'p9_app'@'127.0.0.1' | audit_logs | INSERT         |
++----------------------+------------+----------------+
+2 rows in set
+
+--------------
+-- A6 tiga event audit latihan (M9)
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SELECT audit_id, actor_id AS who, event_type AS what, created_at AS `when`,
+       CONCAT_WS('#', object_type, object_id) AS `where`, result, status_code, request_id
+FROM audit_logs WHERE audit_id IN (9, 12, 14, 22)
+--------------
+
++----------+------+---------------------+---------------------+---------+---------+-------------+------------------+
+| audit_id | who  | what                | when                | where   | result  | status_code | request_id       |
++----------+------+---------------------+---------------------+---------+---------+-------------+------------------+
+|        9 | NULL | FAKE_EVENT          | 2026-12-03 17:04:25 |         | SUCCESS |        NULL | NULL             |
+|       12 | NULL | LOGIN_FAILED        | 2026-12-10 11:37:06 |         | FAILURE |         401 | 3f5bcfcb67d6d22b |
+|       14 | 2    | UNAUTHORIZED_ACTION | 2026-12-10 11:37:07 | users#2 | DENIED  |         403 | d574d405029f55ca |
+|       22 | 1    | ROLE_CHANGED        | 2026-12-10 11:37:13 | user#2  | SUCCESS |         200 | 3e41883341d23f18 |
++----------+------+---------------------+---------------------+---------+---------+-------------+------------------+
+4 rows in set
+
+--------------
+SELECT TRIGGER_SCHEMA, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE EVENT_OBJECT_TABLE = 'audit_logs' ORDER BY TRIGGER_SCHEMA
+--------------
+
++--------------------------+-----------------------------+
+| TRIGGER_SCHEMA           | TRIGGER_NAME                |
++--------------------------+-----------------------------+
+| polibatam_verify         | trg_audit_logs_tolak_update |
+| polibatam_verify         | trg_audit_logs_tolak_delete |
+| polibatam_verify_restore | trg_audit_logs_tolak_update |
+| polibatam_verify_restore | trg_audit_logs_tolak_delete |
+| polibatam_verify_test    | trg_audit_logs_tolak_update |
+| polibatam_verify_test    | trg_audit_logs_tolak_delete |
++--------------------------+-----------------------------+
+6 rows in set
+
+--------------
+SELECT details FROM audit_logs WHERE audit_id = 22
+--------------
+
++--------------------------------------------------------------------+
+| details                                                            |
++--------------------------------------------------------------------+
+| {"new_role": "role_b_4342501012", "old_role": "role_a_4342501012"} |
++--------------------------------------------------------------------+
+1 row in set
+
+--------------
+-- A7 account-host mapping + jalur jaringan
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SELECT user, host, account_locked FROM mysql.user WHERE user IN ('p9_app', 'fahad_user', 'p5_viewer', 'fahad_role_editor', 'fahad_role_viewer') ORDER BY user
+--------------
+
++-------------------+-----------+----------------+
+| user              | host      | account_locked |
++-------------------+-----------+----------------+
+| fahad_role_editor | %         | Y              |
+| fahad_role_viewer | %         | Y              |
+| fahad_user        | 127.0.0.1 | N              |
+| p5_viewer         | localhost | N              |
+| p9_app            | 127.0.0.1 | N              |
++-------------------+-----------+----------------+
+5 rows in set
+
+--------------
+SELECT @@bind_address, @@port, @@skip_networking, @@skip_name_resolve, @@require_secure_transport
+--------------
+
++----------------+--------+-------------------+---------------------+----------------------------+
+| @@bind_address | @@port | @@skip_networking | @@skip_name_resolve | @@require_secure_transport |
++----------------+--------+-------------------+---------------------+----------------------------+
+| 127.0.0.1      |   3306 |                 0 |                   1 |                          0 |
++----------------+--------+-------------------+---------------------+----------------------------+
+1 row in set
+
+--------------
+-- A10 checklist baseline: kebijakan akun & password
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SELECT user, host, password_lifetime, User_attributes FROM mysql.user WHERE user IN ('p9_app', 'fahad_user', 'p5_viewer') ORDER BY user
+--------------
+
++------------+-----------+-------------------+-----------------+
+| user       | host      | password_lifetime | User_attributes |
++------------+-----------+-------------------+-----------------+
+| fahad_user | 127.0.0.1 |              NULL | NULL            |
+| p5_viewer  | localhost |              NULL | NULL            |
+| p9_app     | 127.0.0.1 |              NULL | NULL            |
++------------+-----------+-------------------+-----------------+
+3 rows in set
+
+--------------
+SHOW VARIABLES WHERE Variable_name IN ('validate_password.policy', 'validate_password.length', 'default_password_lifetime')
+--------------
+
++---------------------------+--------+
+| Variable_name             | Value  |
++---------------------------+--------+
+| default_password_lifetime | 0      |
+| validate_password.length  | 12     |
+| validate_password.policy  | MEDIUM |
++---------------------------+--------+
+3 rows in set
+
+--------------
+SELECT customer_id, password_salt_demo, LEFT(password_hash_demo, 12) AS hash_tanpa_salt_awal FROM customers
+--------------
+
++-------------+--------------------+----------------------+
+| customer_id | password_salt_demo | hash_tanpa_salt_awal |
++-------------+--------------------+----------------------+
+|           1 | salt-1-P5          | f48f33e418e5         |
+|           2 | salt-2-P5          | f48f33e418e5         |
++-------------+--------------------+----------------------+
+2 rows in set
+
+--------------
+-- A10 item kedua: mode enkripsi kolom *_cipher
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SELECT @@block_encryption_mode
+--------------
+
++-------------------------+
+| @@block_encryption_mode |
++-------------------------+
+| aes-128-ecb             |
++-------------------------+
+1 row in set
+
+--------------
+SELECT customer_id, LENGTH(identity_cipher) AS panjang_cipher, LENGTH(credit_card_cipher) AS panjang_cc FROM customers
+--------------
+
++-------------+----------------+------------+
+| customer_id | panjang_cipher | panjang_cc |
++-------------+----------------+------------+
+|           1 |             16 |         32 |
+|           2 |             16 |         32 |
++-------------+----------------+------------+
+2 rows in set
+
+--------------
+-- A4 akun yang dipakai sesi praktikum ini
+--------------
+
+Query OK, 0 rows affected
+
+--------------
+SELECT CURRENT_USER(), USER()
+--------------
+
++----------------+----------------+
+| CURRENT_USER() | USER()         |
++----------------+----------------+
+| root@localhost | root@localhost |
++----------------+----------------+
+1 row in set
+
+Bye

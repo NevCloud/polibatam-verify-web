@@ -21,6 +21,8 @@ Panduan ini menjelaskan cara memasang aplikasi di komputer lokal (Windows + Lara
 9. [Tes otomatis](#9-tes-otomatis)
 10. [Masalah umum](#10-masalah-umum)
 11. [Dokumen lanjutan](#11-dokumen-lanjutan)
+12. [Aplikasi mobile](#12-aplikasi-mobile)
+13. [Menjalankan online](#13-menjalankan-online)
 
 ---
 
@@ -318,3 +320,60 @@ Hasil yang diharapkan: semua lulus, 1 dilewati. Yang dilewati adalah tes kinerja
 | [`tests/k6/`](tests/k6/README.md) | Skrip uji beban k6 (baca & tulis konkuren) |
 | [`deploy/`](deploy/README.md) | Contoh konfigurasi Nginx dan Supervisor untuk server Linux |
 | `../polibatam_verify_mobile` | Repo terpisah aplikasi mobile Flutter (Admin SILAU & Admin Keuangan) |
+
+---
+
+## 12. Aplikasi mobile
+
+Aplikasi mobile (Admin SILAU & Admin Keuangan) ada di repo terpisah `../polibatam_verify_mobile`. Cara pasang, menjalankan di emulator/HP (kabel USB, Wi-Fi, atau backend online), dan membuat APK ada di README repo itu.
+
+Ringkasnya, backend web harus bisa dijangkau HP:
+
+| HP terhubung lewat | Backend dijalankan | `API_BASE_URL` di aplikasi |
+|---|---|---|
+| Emulator Android | `php artisan serve` | bawaan (`http://10.0.2.2:8000/api/v1`) |
+| Kabel USB | `php artisan serve` + `adb reverse tcp:8000 tcp:8000` | `http://127.0.0.1:8000/api/v1` |
+| Wi-Fi yang sama | `php artisan serve --host=0.0.0.0` + izin firewall port 8000 | `http://<IP-laptop>:8000/api/v1` |
+| Internet (jaringan apa saja) | Online, lihat §13 | `https://<domain>/api/v1` |
+
+---
+
+## 13. Menjalankan online
+
+Ada dua cara, tergantung tujuannya.
+
+### 13.1 Demo sementara dari laptop (tunnel)
+
+Cocok untuk presentasi atau uji dari HP dengan data seluler. Aplikasi tetap berjalan di laptop; layanan tunnel memberi alamat `https://` publik sementara. Laptop harus tetap menyala, dan alamatnya berganti setiap kali tunnel dijalankan ulang. **Bukan untuk produksi.**
+
+1. Pasang cloudflared (sekali saja, tanpa akun): `winget install Cloudflare.cloudflared`, lalu buka ulang terminal.
+2. Ubah `.env` selama demo:
+
+   ```dotenv
+   APP_ENV=staging          # mematikan Telescope (/telescope) dan /_preview agar tidak terbuka ke publik
+   APP_DEBUG=false          # pesan galat tidak menampilkan isi kode/konfigurasi
+   TRUSTED_PROXIES=127.0.0.1  # agar alamat https dari tunnel terbaca, CSS/JS dan tautan tidak rusak
+   ```
+
+3. Hentikan `npm run dev` bila sedang berjalan (selama aktif, CSS diambil dari `localhost:5173` yang tidak terjangkau dari luar), lalu:
+
+   ```bash
+   npm run build
+   php artisan config:clear
+   php artisan serve                 # terminal 1
+   php artisan queue:work            # terminal 2 (email, ekspor)
+   cloudflared tunnel --url http://127.0.0.1:8000   # terminal 3
+   ```
+
+4. Terminal 3 menampilkan alamat seperti `https://kata-kata-acak.trycloudflare.com`. Buka di browser mana saja.
+5. Agar tautan di email (verifikasi, reset password) memakai alamat itu, isi `APP_URL=https://kata-kata-acak.trycloudflare.com`, lalu `php artisan config:clear` dan restart `queue:work`.
+6. Aplikasi mobile: `flutter run --dart-define=API_BASE_URL=https://kata-kata-acak.trycloudflare.com/api/v1`.
+
+Selesai demo: matikan tunnel (Ctrl+C), kembalikan `.env` (`APP_ENV=local`, `APP_DEBUG=true`, `TRUSTED_PROXIES=` kosong, `APP_URL` semula), lalu `php artisan config:clear`.
+
+> Alternatif: Laragon punya ngrok bawaan (menu Laragon → www → Share). ngrok butuh akun gratis dan authtoken; langkah 2–6 di atas tetap berlaku.
+
+### 13.2 Server sungguhan (staging/produksi)
+
+Untuk dipakai sebenarnya: server Linux (VPS atau server kampus) dengan domain dan HTTPS. Langkah lengkap ada di [`deploy/README.md`](deploy/README.md): persiapan server, basis data, `.env` produksi, Nginx + sertifikat, worker antrean, cron scheduler, backup, dan cara memperbarui aplikasi.
+
